@@ -1,0 +1,1245 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Speak Up! · 영어 역할극</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+  /* ⬇⬇⬇ Apps Script를 웹 앱으로 배포한 뒤 받은 주소(…/exec)를 따옴표 안에 붙여 넣으세요 ⬇⬇⬇ */
+  const API_URL = 'https://script.google.com/macros/s/AKfycbzPuX4VP9Z3yDu1GDyMWKoqNzOqG6SUVpg_5ekPvjwa2no_16_DiO7j1yum8_4FAyjyjQ/exec';
+  /* ⬆⬆⬆ 여기만 바꾸면 됩니다 ⬆⬆⬆ */
+</script>
+<style>
+  :root {
+    --bg: #f7f5fc; --card: #ffffff; --ink: #1f1838; --sub: #6a6386; --line: #e6e1f2;
+    --main: #4b2a99; --main-2: #efe9fb; --warm: #e8513f; --warm-2: #fdece9;
+    --ok: #2f7d4f; --bad: #b23b3b; --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+    font-size: 16px; line-height: 1.55; -webkit-text-size-adjust: 100%; }
+  button { font: inherit; cursor: pointer; border: 0; border-radius: 10px; }
+  input, textarea, select { font: inherit; color: inherit; }
+  .hidden { display: none !important; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 16px 16px 120px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; margin-bottom: 14px; }
+  h1 { font-size: 24px; margin: 0 0 4px; letter-spacing: -0.3px; }
+  h2 { font-size: 19px; margin: 0 0 10px; }
+  h3 { font-size: 16px; margin: 14px 0 6px; }
+  .sub { color: var(--sub); font-size: 14px; }
+  .btn { background: var(--main); color: #fff; padding: 12px 18px; font-weight: 600; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .btn.ghost { background: transparent; color: var(--main); border: 1px solid var(--main); }
+  .btn.light { background: var(--main-2); color: var(--main); }
+  .btn.warm { background: var(--warm); }
+  .btn.small { padding: 7px 12px; font-size: 14px; }
+  .btn.block { width: 100%; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .grow { flex: 1; }
+  label.f { display: block; font-size: 14px; color: var(--sub); margin: 10px 0 4px; }
+  input.f, select.f, textarea.f { width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+  textarea.f { min-height: 90px; resize: vertical; }
+  .msg { padding: 10px 12px; border-radius: 10px; font-size: 14px; margin-top: 10px; }
+  .msg.err { background: #fbe9e9; color: var(--bad); }
+  .msg.info { background: var(--main-2); color: var(--main); }
+  .pill { display: inline-block; font-size: 12px; padding: 2px 9px; border-radius: 99px; background: var(--main-2); color: var(--main); font-weight: 600; }
+  .pill.warm { background: var(--warm-2); color: var(--warm); }
+  .pill.gray { background: #eee; color: #666; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+
+  /* 로그인 */
+  #vLogin .card { max-width: 420px; margin: 24px auto 14px; }
+  #vLogin .logo { font-size: 42px; text-align: center; }
+  #vLogin h1 { text-align: center; }
+  .teacher-entry { max-width: 420px; margin: 40px auto 0; font-size: 14px; }
+  .teacher-entry summary { color: var(--sub); cursor: pointer; text-align: center; }
+
+  /* 학생 홈 */
+  .home-grid { display: grid; grid-template-columns: 300px 1fr; gap: 14px; align-items: start; }
+  .topic { border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 10px; background: #fff; cursor: pointer; transition: border-color .15s; }
+  .topic:hover { border-color: var(--main); }
+  .topic .t { font-weight: 700; font-size: 17px; }
+  .hist-item { padding: 10px 4px; border-bottom: 1px solid var(--line); cursor: pointer; font-size: 14px; }
+  .hist-item:last-child { border-bottom: 0; }
+  .hist-item:hover { background: var(--bg); }
+  details.hist > summary { list-style: none; cursor: pointer; font-weight: 700; }
+  details.hist > summary::-webkit-details-marker { display: none; }
+
+  /* 연습 화면 */
+  .sit { background: var(--warm-2); border: 1px solid #f6cdc6; }
+  .sit ul { margin: 4px 0 0; padding-left: 20px; }
+  .sit .pill { background: #fff; }
+  .expr li { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 14px; }
+  .chat { display: flex; flex-direction: column; gap: 10px; padding: 4px 0 8px; }
+  .b { max-width: 86%; padding: 11px 14px; border-radius: 16px; }
+  .b.ai { align-self: flex-start; background: #fff; border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+  .b.st { align-self: flex-end; background: var(--main); color: #fff; border-bottom-right-radius: 4px; }
+  .b .who { font-size: 12px; font-weight: 700; color: var(--sub); margin-bottom: 4px; }
+  .b .tools { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+  .b .tools button { background: var(--main-2); color: var(--main); padding: 5px 10px; font-size: 13px; border-radius: 8px; }
+  .b .txt.veil { display: none; }
+  .b .wave { color: var(--sub); font-size: 14px; }
+  .b.typing { color: var(--sub); font-size: 14px; }
+  .dock { position: fixed; left: 0; right: 0; bottom: 0; background: rgba(246,244,239,.97); border-top: 1px solid var(--line);
+    padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); z-index: 20; }
+  .dock .in { max-width: 980px; margin: 0 auto; }
+  .mic { width: 74px; height: 74px; border-radius: 50%; background: var(--warm); color: #fff; font-size: 30px; flex: none;
+    box-shadow: 0 3px 12px rgba(232,81,63,.4); }
+  .mic.on { background: var(--bad); animation: pulse 1.2s infinite; }
+  @keyframes pulse { 0%{box-shadow:0 0 0 0 rgba(178,59,59,.45)} 70%{box-shadow:0 0 0 16px rgba(178,59,59,0)} 100%{box-shadow:0 0 0 0 rgba(178,59,59,0)} }
+  .heard { background: #fff; border: 1px dashed var(--main); border-radius: 12px; padding: 10px 12px; min-height: 46px; font-size: 16px; }
+  .heard.empty { color: var(--sub); border-color: var(--line); font-size: 14px; }
+  .opt { font-size: 14px; color: var(--sub); display: inline-flex; align-items: center; gap: 4px; }
+
+  /* 피드백 */
+  .fb h3 { color: var(--main); }
+  .fb ul { margin: 4px 0; padding-left: 20px; }
+  .fb .pr { background: var(--bg); border-radius: 10px; padding: 10px 12px; margin: 8px 0; font-size: 15px; }
+  .fb .pr .said { color: var(--sub); }
+  .fb .pr .better { color: var(--main); font-weight: 600; }
+  .ex-ok { color: var(--ok); } .ex-no { color: #999; }
+  .sent { display: flex; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 17px; }
+  .sent:last-child { border-bottom: 0; }
+  .sent button { flex: none; background: var(--main-2); color: var(--main); padding: 5px 9px; font-size: 13px; border-radius: 8px; }
+  .recbox { text-align: center; padding: 8px 0; }
+  .timer { font-variant-numeric: tabular-nums; color: var(--bad); font-weight: 700; }
+  .tfb { background: #fffbe8; border: 1px solid #efe2a6; border-radius: 10px; padding: 10px 12px; white-space: pre-wrap; }
+
+  /* 교사 */
+  .tabs { display: flex; gap: 6px; margin-bottom: 14px; }
+  .tabs button { background: #fff; border: 1px solid var(--line); padding: 9px 16px; font-weight: 600; color: var(--sub); }
+  .tabs button.on { background: var(--main); color: #fff; border-color: var(--main); }
+  .switch { width: 100%; padding: 22px; font-size: 22px; font-weight: 800; border-radius: 14px; }
+  .switch.on { background: var(--ok); color: #fff; }
+  .switch.off { background: #ddd; color: #555; }
+  #qr { display: inline-block; padding: 12px; background: #fff; border-radius: 10px; }
+  .bigqr { position: fixed; inset: 0; background: #fff; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
+  .bigqr .code { font-size: 34px; font-weight: 800; letter-spacing: 6px; }
+  table.list { width: 100%; border-collapse: collapse; font-size: 14px; background: #fff; }
+  table.list th, table.list td { padding: 9px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  table.list th { background: var(--main-2); color: var(--main); font-weight: 700; position: sticky; top: 0; }
+  table.list td:nth-child(-n+5), table.list td:last-child { white-space: nowrap; }
+  table.list tr.click:hover td { background: var(--bg); cursor: pointer; }
+  .tablewrap { max-height: 60vh; overflow: auto; border: 1px solid var(--line); border-radius: 10px; }
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 40; display: flex; align-items: flex-start; justify-content: center; overflow: auto; padding: 24px 12px; }
+  .modal .card { width: 100%; max-width: 760px; margin: 0; }
+  .transcript .line { padding: 4px 0; }
+  .transcript .who { font-weight: 700; display: inline-block; min-width: 64px; }
+  .loading { position: fixed; inset: 0; background: rgba(246,244,239,.6); z-index: 60; display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--main); }
+  .spin { width: 22px; height: 22px; border: 3px solid var(--main-2); border-top-color: var(--main); border-radius: 50%; animation: sp 1s linear infinite; margin-right: 10px; }
+  @keyframes sp { to { transform: rotate(360deg); } }
+
+
+  /* ── 첫 화면: 역할극 무대 ── */
+  #vLogin { min-height: 100vh; padding: 28px 16px 40px; color: #fff; position: relative; overflow: hidden;
+    background: radial-gradient(ellipse 70% 45% at 50% -5%, rgba(255,205,130,.30), rgba(255,205,130,0) 70%),
+                radial-gradient(ellipse 90% 30% at 50% 108%, rgba(232,81,63,.35), rgba(232,81,63,0) 70%),
+                linear-gradient(180deg, #1d1240 0%, #2b1757 55%, #160d30 100%); }
+  #vLogin .stage-in { max-width: 420px; margin: 0 auto; position: relative; z-index: 2; padding-top: 22px; padding-bottom: 36px; }
+  #vLogin .mic-hero { width: 84px; height: 84px; margin: 8px auto 10px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-size: 40px; background: linear-gradient(145deg, #ff7a5c, #e8513f); box-shadow: 0 0 0 10px rgba(255,122,92,.14), 0 0 0 22px rgba(255,122,92,.07), 0 10px 30px rgba(0,0,0,.35); }
+  #vLogin h1 { text-align: center; font-size: 42px; font-weight: 800; letter-spacing: -1px; margin: 6px 0 2px; }
+  #vLogin .tag { text-align: center; color: #d8cdf7; margin: 0 0 18px; font-size: 15px; }
+  #vLogin .glass { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); border-radius: 20px; padding: 20px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  #vLogin label.f { color: #d8cdf7; }
+  #vLogin input.f { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.22); color: #fff; }
+  #vLogin input.f::placeholder { color: #a99fcc; }
+  #vLogin input.f:focus { outline: 2px solid #ff9a7f; border-color: transparent; }
+  #vLogin .btn.go { background: linear-gradient(90deg, #ff7a5c, #e8513f); color: #fff; padding: 14px; font-size: 17px; border-radius: 999px; }
+  #vLogin .msg.info { background: rgba(255,255,255,.12); color: #fff; }
+  #vLogin .msg.err { background: rgba(255,120,110,.2); color: #ffd9d4; }
+  #vLogin .ai-note { font-size: 12.5px; color: #c9bdf0; text-align: center; margin: 14px 0 0; }
+  #vLogin .teacher-entry summary { color: #a99fcc; }
+  .bubbles { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+  .bub { position: absolute; font-size: 13px; padding: 8px 12px; border-radius: 16px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.14);
+    color: #eee6ff; white-space: nowrap; animation: floaty 6s ease-in-out infinite; }
+  .bub.l { border-bottom-left-radius: 4px; } .bub.r { border-bottom-right-radius: 4px; background: rgba(255,122,92,.18); border-color: rgba(255,154,127,.3); }
+  @keyframes floaty { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+  @media (max-width: 760px) { .bub.hide-s { display: none; } }
+
+  /* ── 학생 안내 ── */
+  .notice li { margin: 8px 0; line-height: 1.5; }
+  .notice ul { list-style: none; padding: 0; margin: 10px 0; }
+
+  /* ── AI 표시 · 교사 확인 ── */
+  .b.ai .who .aitag { font-size: 10.5px; background: var(--main-2); color: var(--main); border-radius: 6px; padding: 1px 6px; margin-right: 4px; }
+  .b.concern { background: #fff8e6; border-color: #f2d38a; }
+  .alert { background: #fdecec; border: 1px solid #f3c2c2; color: #8a1f1f; border-radius: 12px; padding: 12px 14px; margin: 0 0 12px; font-size: 14px; }
+  .pill.alert { padding: 2px 9px; margin: 0; border-radius: 99px; }
+
+  /* ── 발음 연습 ── */
+  .sent .recb { background: var(--warm-2); color: var(--warm); }
+  .sent .recb.on { background: var(--bad); color: #fff; }
+  .sent .recb .timer { color: #fff; }
+  .sent .done { color: var(--ok); font-size: 13px; font-weight: 700; flex: none; }
+  .pres { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 8px 0; }
+  .words { font-size: 17px; line-height: 1.9; }
+  .w { padding: 1px 4px; border-radius: 5px; margin-right: 2px; }
+  .w.g { background: #e3f5ea; color: #1d6b3d; } .w.m { background: #fff3cd; color: #7a5a00; } .w.l { background: #fde2df; color: #a5281b; font-weight: 700; }
+  .w.o { color: #999; text-decoration: line-through; }
+  .scores { font-size: 12.5px; color: var(--sub); margin-top: 2px; }
+  .legend { font-size: 12.5px; color: var(--sub); }
+
+  #print { display: none; }
+  @media (max-width: 760px) {
+    .home-grid { grid-template-columns: 1fr; }
+    h1 { font-size: 21px; }
+    .b { max-width: 92%; }
+    .hide-m { display: none; }
+  }
+  @media print {
+    body > *:not(#print) { display: none !important; }
+    #print { display: block; font-size: 12.5px; color: #000; }
+    .pp { page-break-after: always; padding: 6px 4px; }
+    .pp:last-child { page-break-after: auto; }
+    .pp h2 { font-size: 17px; margin: 0 0 4px; }
+    .pp h3 { font-size: 14px; margin: 12px 0 4px; border-bottom: 1px solid #999; padding-bottom: 2px; }
+    .pp .meta { font-size: 12px; margin-bottom: 8px; }
+    .pp .line { margin: 2px 0; }
+    .pp ul { margin: 2px 0; padding-left: 18px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="loading" class="loading hidden"><div class="spin"></div><span id="loadingText">잠시만요…</span></div>
+
+<!-- ───────── 로그인 ───────── -->
+<div id="vLogin" class="hidden">
+  <div class="bubbles" aria-hidden="true">
+    <span class="bub l" style="left:4%;top:2.5%">Hi! I'm Emma. 👋</span>
+    <span class="bub r hide-s" style="right:7%;top:20%;animation-delay:1.2s">First, take a tray.</span>
+    <span class="bub l hide-s" style="left:9%;top:62%;animation-delay:2.1s">Could you say that again?</span>
+    <span class="bub r" style="right:4%;bottom:2.5%;animation-delay:.6s">Is that clear? 🙂</span>
+  </div>
+  <div class="stage-in">
+    <div class="mic-hero">🎙️</div>
+    <h1 id="appTitle">Speak Up!</h1>
+    <p class="tag">AI 캐릭터와 영어로 역할극을 해요</p>
+    <div id="loginState"></div>
+    <div class="glass">
+      <form id="loginForm" onsubmit="return doLogin(event)">
+        <label class="f">학번</label>
+        <input class="f" id="lSid" inputmode="numeric" autocomplete="off" placeholder="예: 30101" required>
+        <label class="f">이름</label>
+        <input class="f" id="lName" autocomplete="off" placeholder="예: 홍길동" required>
+        <label class="f">비밀번호</label>
+        <input class="f" id="lPw" type="password" autocomplete="off" required>
+        <button class="btn go block" style="margin-top:18px">무대에 오르기 ▶</button>
+      </form>
+      <div id="loginMsg"></div>
+    </div>
+    <p class="ai-note">🤖 역할극 상대는 사람이 아닌 AI예요. 학교 수업 시간에만 열려요.</p>
+    <details class="teacher-entry">
+      <summary>교사 로그인</summary>
+      <form class="row" style="margin-top:10px" onsubmit="return doTeacherLogin(event)">
+        <input class="f grow" id="tPw" type="password" placeholder="교사 비밀번호" autocomplete="off">
+        <button class="btn">들어가기</button>
+      </form>
+      <div id="tLoginMsg"></div>
+    </details>
+  </div>
+</div>
+
+<!-- ───────── 학생 홈 ───────── -->
+<div id="vHome" class="wrap hidden">
+  <div class="topbar">
+    <div><h1>안녕하세요, <span id="hName"></span>!</h1><div class="sub">연습할 상황을 골라요.</div></div>
+    <div class="row">
+      <button class="btn small light" onclick="openPwModal()">비밀번호 바꾸기</button>
+      <button class="btn small ghost" onclick="logout()">로그아웃</button>
+    </div>
+  </div>
+  <div id="pwNotice"></div>
+  <div class="home-grid">
+    <div class="card">
+      <details class="hist" id="histBox" open>
+        <summary>📒 나의 연습 기록 <span class="sub" id="histCount"></span></summary>
+        <div id="histList" style="margin-top:8px"></div>
+      </details>
+    </div>
+    <div class="card">
+      <h2>🎭 역할극 주제</h2>
+      <div id="topicList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ───────── 연습 화면 ───────── -->
+<div id="vPractice" class="wrap hidden">
+  <div class="topbar">
+    <button class="btn small ghost" onclick="leavePractice()">← 주제 목록</button>
+    <div class="row">
+      <label class="opt"><input type="checkbox" id="optText" onchange="toggleAllText()"> 글자 항상 보기</label>
+      <label class="opt"><input type="checkbox" id="optSlow" onchange="saveOpts()"> 천천히 듣기</label>
+    </div>
+  </div>
+
+  <div class="card sit">
+    <h2 id="pTitle"></h2>
+    <div id="pSituation"></div>
+    <details id="pHelp" style="margin-top:10px">
+      <summary style="cursor:pointer;font-weight:700;color:var(--warm)">💡 목표와 핵심 표현 보기</summary>
+      <div id="pHelpBody"></div>
+    </details>
+    <div id="pStartBox" style="margin-top:14px">
+      <button class="btn warm block" onclick="beginPractice()">▶ 역할극 시작하기 (소리가 나와요)</button>
+    </div>
+  </div>
+
+  <div id="chatCard" class="card hidden">
+    <div class="row" style="justify-content:space-between">
+      <h2 style="margin:0">대화</h2>
+      <span class="pill" id="turnPill"></span>
+    </div>
+    <div class="chat" id="chat"></div>
+  </div>
+
+  <div id="fbCard" class="card fb hidden"></div>
+  <div id="pronCard" class="card fb hidden"></div>
+  <div id="doneBox" class="hidden" style="text-align:center;margin:10px 0 30px">
+    <button class="btn" onclick="leavePractice()">주제 목록으로 돌아가기</button>
+  </div>
+
+  <div class="dock hidden" id="dock">
+    <div class="in">
+      <div class="row" style="flex-wrap:nowrap;align-items:flex-end">
+        <div class="grow">
+          <div class="heard empty" id="heard">마이크를 누르고 영어로 말해요.</div>
+          <div class="row" style="margin-top:8px" id="heardBtns">
+            <button class="btn small" id="bSend" onclick="sendHeard()" disabled>보내기</button>
+            <button class="btn small light" id="bMore" onclick="startListening(true)" disabled>이어 말하기</button>
+            <button class="btn small light" id="bRedo" onclick="clearHeard()" disabled>지우기</button>
+            <span class="grow"></span>
+            <button class="btn small ghost" id="bEnd" onclick="endEarly()">대화 끝내기</button>
+          </div>
+          <div id="typeBox" class="row hidden" style="margin-top:8px">
+            <input class="f grow" id="typeIn" placeholder="이 기기는 음성 인식이 안 돼요. 영어로 입력하세요." onkeydown="if(event.key==='Enter'){sendTyped()}">
+            <button class="btn small" onclick="sendTyped()">보내기</button>
+          </div>
+        </div>
+        <button class="mic" id="micBtn" onclick="micTap()" aria-label="말하기">🎤</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ───────── 학생: 지난 기록 보기 ───────── -->
+<div id="vRecord" class="wrap hidden">
+  <div class="topbar">
+    <button class="btn small ghost" onclick="show('vHome')">← 돌아가기</button>
+    <button class="btn small light" onclick="printSessions([CUR_REC])">🖨 인쇄</button>
+  </div>
+  <div id="recBody"></div>
+</div>
+
+<!-- ───────── 교사 화면 ───────── -->
+<div id="vTeacher" class="wrap hidden">
+  <div class="topbar">
+    <h1>교사 화면</h1>
+    <button class="btn small ghost" onclick="teacherLogout()">로그아웃</button>
+  </div>
+  <div id="tNotice"></div>
+  <div class="tabs">
+    <button id="tabA" class="on" onclick="tTab('A')">접속 관리</button>
+    <button id="tabB" onclick="tTab('B')">연습 기록</button>
+  </div>
+
+  <div id="tA">
+    <div class="card">
+      <button class="switch off" id="swBtn" onclick="tToggle()">학생 연습 OFF</button>
+      <p class="sub" id="swInfo" style="margin:10px 0 0"></p>
+    </div>
+    <div class="card" style="text-align:center">
+      <h2>학생 접속 QR 코드</h2>
+      <div id="qr"></div>
+      <div style="margin:8px 0;font-weight:700;letter-spacing:3px" id="codeText"></div>
+      <div class="sub" style="word-break:break-all;font-size:12px" id="qrUrl"></div>
+      <div class="row" style="justify-content:center;margin-top:12px">
+        <button class="btn" onclick="bigQR()">QR 크게 보기 (화면에 띄우기)</button>
+        <button class="btn light" onclick="tNewCode()">새 코드 만들기</button>
+      </div>
+      <p class="sub" style="margin-top:12px">새 코드를 만들면 예전 QR로는 들어올 수 없어요. 수업이 끝나면 OFF로 바꿔 두세요.</p>
+    </div>
+  </div>
+
+  <div id="tB" class="hidden">
+    <div class="card">
+      <div class="row">
+        <select class="f" id="fCls" style="width:auto" onchange="renderTList()"></select>
+        <select class="f" id="fTopic" style="width:auto;max-width:260px" onchange="renderTList()"></select>
+        <select class="f" id="fState" style="width:auto" onchange="renderTList()">
+          <option value="">상태 전체</option><option value="완료">완료</option><option value="진행중">진행중</option><option value="대화끝">대화끝(피드백 전)</option>
+          <option value="nofb">교사 피드백 안 함</option><option value="concern">⚠️ 확인 필요</option>
+        </select>
+        <input class="f grow" id="fQ" placeholder="이름·학번 검색" oninput="renderTList()" style="min-width:140px">
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn small light" onclick="tLoadSessions()">↻ 새로고침</button>
+        <button class="btn small" onclick="tPrintChecked()">🖨 선택한 기록 인쇄</button>
+        <span class="sub" id="tCount"></span>
+      </div>
+    </div>
+    <div class="tablewrap">
+      <table class="list">
+        <thead><tr><th><input type="checkbox" id="chkAll" onchange="tCheckAll(this.checked)"></th>
+          <th>날짜</th><th>반</th><th>학번</th><th>이름</th><th>주제</th><th class="hide-m">말한 횟수</th><th class="hide-m">발음</th><th>상태</th></tr></thead>
+        <tbody id="tList"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- 모달: 기록 상세(교사) -->
+<div id="mDetail" class="modal hidden" onclick="if(event.target===this)closeModal('mDetail')">
+  <div class="card">
+    <div class="row" style="justify-content:space-between">
+      <h2 style="margin:0" id="dTitle"></h2>
+      <div class="row">
+        <button class="btn small light" onclick="printSessions([CUR_T])">🖨 인쇄</button>
+        <button class="btn small ghost" onclick="closeModal('mDetail')">닫기</button>
+      </div>
+    </div>
+    <div id="dBody"></div>
+    <h3>✍️ 교사 피드백 <span class="sub">(꼭 필요할 때만)</span></h3>
+    <textarea class="f" id="dFb" placeholder="학생에게 보일 피드백을 적어요."></textarea>
+    <div class="row" style="margin-top:8px"><button class="btn" onclick="tSaveFb()">저장</button><span class="sub" id="dFbMsg"></span></div>
+  </div>
+</div>
+
+<!-- 모달: 비밀번호 바꾸기 -->
+<div id="mPw" class="modal hidden" onclick="if(event.target===this)closeModal('mPw')">
+  <div class="card" style="max-width:420px">
+    <h2>비밀번호 바꾸기</h2>
+    <label class="f">지금 비밀번호</label><input class="f" id="pwOld" type="password">
+    <label class="f">새 비밀번호 (4~20글자)</label><input class="f" id="pwNew" type="password">
+    <label class="f">새 비밀번호 한 번 더</label><input class="f" id="pwNew2" type="password">
+    <div id="pwMsg"></div>
+    <div class="row" style="margin-top:14px">
+      <button class="btn" onclick="changePw()">바꾸기</button>
+      <button class="btn ghost" onclick="closeModal('mPw')">닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 모달: 학생 유의사항 (로그인할 때마다) -->
+<div id="mNotice" class="modal hidden">
+  <div class="card notice" style="max-width:480px">
+    <h2>🎭 무대에 오르기 전에 꼭 읽어요</h2>
+    <ul>
+      <li>🤖 대화 상대는 <b>사람이 아니라 AI</b>예요. AI도 틀릴 수 있어요.</li>
+      <li>🙊 <b>이름, 전화번호, 주소, 학교 이름, SNS 아이디</b> 같은 개인 정보는 말하지 마세요.</li>
+      <li>🎙️ 내 목소리는 글자로 바꾸는 데(휴대폰 음성 인식)와 발음 평가(마이크로소프트 Azure)에만 쓰여요. <b>녹음 파일은 앱에 저장되지 않아요.</b></li>
+      <li>👩‍🏫 대화 내용과 피드백은 <b>선생님이 볼 수 있어요.</b></li>
+      <li>💛 연습과 관계없는 고민이 있거나 마음이 힘들면, AI가 아니라 <b>선생님이나 믿을 수 있는 어른</b>에게 이야기해 주세요.</li>
+      <li>🏫 수업 시간에, 바르고 고운 말로 연습해요.</li>
+    </ul>
+    <label class="opt" style="color:var(--ink);font-size:15px"><input type="checkbox" id="nChk" onchange="$('nGo').disabled=!this.checked"> 위 내용을 읽고 이해했어요</label>
+    <div style="margin-top:14px"><button class="btn block" id="nGo" disabled onclick="noticeOk()">확인했어요</button></div>
+  </div>
+</div>
+
+<div id="bigQR" class="bigqr hidden" onclick="this.classList.add('hidden')">
+  <div style="font-size:26px;font-weight:800">📱 QR 코드를 찍어 들어오세요</div>
+  <div id="qrBig"></div>
+  <div class="code" id="codeBig"></div>
+  <div class="sub">화면을 누르면 닫혀요</div>
+</div>
+
+<div id="print"></div>
+
+<script>
+/* ═════════════ 기본 도구 ═════════════ */
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} },
+};
+const S = { code: '', token: '', user: null, home: null, cur: null, tToken: '', tData: null, tState: null, typing: true };
+let CUR_REC = null, CUR_T = null;
+
+function show(id) {
+  ['vLogin', 'vHome', 'vPractice', 'vRecord', 'vTeacher'].forEach(v => $(v).classList.toggle('hidden', v !== id));
+  $('dock').classList.toggle('hidden', !(id === 'vPractice' && S.cur && S.cur.active));
+  window.scrollTo(0, 0);
+}
+function loading(on, text) { $('loadingText').textContent = text || '잠시만요…'; $('loading').classList.toggle('hidden', !on); }
+function msg(el, text, kind) { $(el).innerHTML = text ? `<div class="msg ${kind || 'err'}">${esc(text)}</div>` : ''; }
+function closeModal(id) { $(id).classList.add('hidden'); }
+
+async function api(action, data, quiet) {
+  if (!/^https:\/\/script\.google/.test(API_URL)) throw new Error('index.html 맨 위의 API_URL에 Apps Script 주소를 넣어 주세요.');
+  if (!quiet) loading(true);
+  try {
+    const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify(Object.assign({ action }, data || {})) });
+    const j = await res.json();
+    if (!j.ok) {
+      const e = new Error(j.error || '오류가 생겼어요.'); e.code = j.code;
+      if (j.code === 'LOGIN' || j.code === 'CLOSED') { kickToLogin(j.error); }
+      if (j.code === 'TLOGIN') { teacherLogout(j.error); }
+      throw e;
+    }
+    return j.data;
+  } catch (e) {
+    if (e instanceof TypeError) throw new Error('인터넷 연결을 확인하고 다시 해 주세요.');
+    throw e;
+  } finally { if (!quiet) loading(false); }
+}
+
+/* ═════════════ 시작 ═════════════ */
+window.addEventListener('load', async () => {
+  const q = new URLSearchParams(location.search);
+  if (q.get('c')) { S.code = q.get('c').toUpperCase(); store.set('sp_code', S.code); history.replaceState(null, '', location.pathname); }
+  else S.code = store.get('sp_code') || '';
+  S.token = store.get('sp_tok') || '';
+  try { S.user = JSON.parse(store.get('sp_user') || 'null'); } catch (e) {}
+  S.tToken = store.get('sp_ttok') || '';
+  $('optText').checked = store.get('sp_text') === '1';
+  $('optSlow').checked = store.get('sp_slow') === '1';
+  loadVoices();
+
+  if (S.tToken) { openTeacher(); return; }
+  if (S.token && S.user) { goHome(); if (store.get('sp_notice') !== S.token) $('mNotice').classList.remove('hidden'); return; }
+  showLogin();
+});
+
+async function showLogin(err) {
+  show('vLogin');
+  msg('loginMsg', err || '');
+  if (!S.code) { $('loginState').innerHTML = '<div class="msg info">수업 시간에 선생님이 보여 주는 QR 코드를 찍어서 들어와 주세요.</div>'; return; }
+  $('loginState').innerHTML = '';
+  try {
+    const d = await api('info', { code: S.code }, true);
+    $('appTitle').textContent = d.title; document.title = d.title + ' · 영어 역할극';
+    if (!d.open) $('loginState').innerHTML = `<div class="msg info">${esc(d.reason)}</div>`;
+  } catch (e) { $('loginState').innerHTML = `<div class="msg err">${esc(e.message)}</div>`; }
+}
+
+function kickToLogin(text) {
+  stopAll();
+  S.token = ''; S.user = null; S.cur = null; store.set('sp_tok', null); store.set('sp_user', null);
+  closeModal('mPw');
+  showLogin(text);
+}
+
+async function doLogin(ev) {
+  ev.preventDefault(); msg('loginMsg', '');
+  if (!S.code) return msg('loginMsg', 'QR 코드를 찍어서 들어와야 로그인할 수 있어요.'), false;
+  try {
+    const d = await api('login', { code: S.code, sid: $('lSid').value, name: $('lName').value, pw: $('lPw').value });
+    S.token = d.token; S.user = { sid: d.sid, name: d.name, cls: d.cls, simplePw: d.simplePw };
+    store.set('sp_tok', S.token); store.set('sp_user', JSON.stringify(S.user));
+    $('lPw').value = '';
+    goHome();
+    if (store.get('sp_notice') !== S.token) $('mNotice').classList.remove('hidden');
+  } catch (e) { if (e.code !== 'CLOSED') msg('loginMsg', e.message); }
+  return false;
+}
+function logout() { kickToLogin(''); }
+function noticeOk() { store.set('sp_notice', S.token); $('mNotice').classList.add('hidden'); $('nChk').checked = false; $('nGo').disabled = true; }
+
+/* ═════════════ 학생 홈 ═════════════ */
+async function goHome() {
+  stopAll();
+  S.cur = null;
+  show('vHome');
+  $('hName').textContent = S.user.name;
+  $('pwNotice').innerHTML = S.user.simplePw ? '<div class="msg info" style="margin:0 0 14px">처음 받은 비밀번호를 쓰고 있어요. [비밀번호 바꾸기]로 나만 아는 비밀번호로 바꿔 주세요.</div>' : '';
+  try {
+    const d = await api('home', { token: S.token });
+    S.home = d; S.typing = d.typing;
+    renderHome();
+  } catch (e) { if (!e.code) $('topicList').innerHTML = `<div class="msg err">${esc(e.message)}</div>`; }
+}
+
+function renderHome() {
+  const d = S.home;
+  $('topicList').innerHTML = d.topics.length ? d.topics.map(t => `
+    <div class="topic" onclick="openTopic('${esc(t.id)}')">
+      <div class="row" style="justify-content:space-between">
+        <span class="t">${esc(t.title)}</span>
+        ${t.doneCount ? `<span class="pill">${t.doneCount}번 연습함</span>` : '<span class="pill warm">아직 안 함</span>'}
+      </div>
+      <div class="sub" style="margin-top:4px">나: ${esc(t.stRole)} · 상대: ${esc(t.aiRole)}</div>
+    </div>`).join('') : '<p class="sub">아직 열린 주제가 없어요.</p>';
+  $('histCount').textContent = `(${d.sessions.length})`;
+  $('histList').innerHTML = d.sessions.length ? d.sessions.map(s => `
+    <div class="hist-item" onclick="openRecord('${esc(s.id)}')">
+      <div><b>${esc(s.topicTitle)}</b></div>
+      <div class="sub">${esc(s.start)} · ${s.status === '완료' ? '완료' : '진행 중'}${s.pronCount ? ' · 발음 ' + s.pronCount + '회' : ''}${s.hasTeacherFb ? ' · <span style="color:var(--warm);font-weight:700">선생님 피드백 ✉️</span>' : ''}</div>
+    </div>`).join('') : '<p class="sub">아직 연습 기록이 없어요.</p>';
+  if (window.innerWidth < 760 && d.sessions.length > 3) $('histBox').open = false;
+}
+
+function openPwModal() { ['pwOld', 'pwNew', 'pwNew2'].forEach(i => $(i).value = ''); msg('pwMsg', ''); $('mPw').classList.remove('hidden'); }
+async function changePw() {
+  if ($('pwNew').value !== $('pwNew2').value) return msg('pwMsg', '새 비밀번호가 서로 달라요.');
+  try {
+    const d = await api('changePw', { token: S.token, oldPw: $('pwOld').value, newPw: $('pwNew').value });
+    msg('pwMsg', d.msg, 'info');
+    S.user.simplePw = false; store.set('sp_user', JSON.stringify(S.user)); $('pwNotice').innerHTML = '';
+    setTimeout(() => closeModal('mPw'), 900);
+  } catch (e) { msg('pwMsg', e.message); }
+}
+
+/* ═════════════ 역할극 ═════════════ */
+function openTopic(id) {
+  const t = S.home.topics.find(x => x.id === id);
+  S.cur = { topic: t, id: null, history: [], active: false, done: false, busy: false };
+  $('pTitle').textContent = t.title;
+  $('pSituation').innerHTML = `
+    <p style="margin:0 0 8px">${esc(t.situation)}</p>
+    <div class="row"><span class="pill warm">나: ${esc(t.stRole)}</span><span class="pill">상대: ${esc(t.aiRole)}</span><span class="pill gray">${t.maxTurns}번 정도 말해요</span></div>`;
+  $('pHelpBody').innerHTML = `
+    <h3>🎯 목표</h3><ul>${t.goals.map(g => `<li>${esc(g)}</li>`).join('')}</ul>
+    <h3>🗣️ 핵심 표현</h3><ul class="expr">${t.expressions.map(g => `<li>${esc(g)}</li>`).join('')}</ul>
+    ${t.video ? `<p><a href="${esc(t.video)}" target="_blank" rel="noopener">▶ 도움 영상 보기</a></p>` : ''}`;
+  $('pHelp').open = true;
+  $('pStartBox').classList.remove('hidden');
+  ['chatCard', 'fbCard', 'pronCard', 'doneBox'].forEach(i => $(i).classList.add('hidden'));
+  $('chat').innerHTML = '';
+  show('vPractice');
+}
+
+async function beginPractice(fresh) {
+  unlockTTS();
+  try {
+    const d = await api('start', { token: S.token, topicId: S.cur.topic.id, fresh: !!fresh }, false);
+    Object.assign(S.cur, { id: d.id, history: d.history, turns: d.turns, maxTurns: d.maxTurns, pronOn: d.pronOn, active: true, done: false });
+    $('pStartBox').classList.add('hidden');
+    $('pHelp').open = false;
+    $('chatCard').classList.remove('hidden');
+    $('chat').innerHTML = '';
+    d.history.forEach((h, i) => addBubble(h.r, h.t, i === d.history.length - 1 && h.r === 'ai' && h.flag !== 'concern', h.flag === 'concern'));
+    if (d.resumed) {
+      const note = document.createElement('div');
+      note.className = 'sub'; note.style.textAlign = 'center';
+      note.innerHTML = '하던 대화를 이어서 해요. <a href="#" onclick="beginPractice(true);return false">처음부터 다시 하기</a>';
+      $('chat').prepend(note);
+    }
+    updateTurn();
+    if (d.ended) { finishPractice(false); return; }
+    setupDock();
+    show('vPractice');
+    $('chatCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (e) { if (!e.code) alert(e.message); }
+}
+
+function updateTurn() { $('turnPill').textContent = `말한 횟수 ${S.cur.turns} / ${S.cur.maxTurns}`; }
+
+function addBubble(role, text, speakNow, concern) {
+  const div = document.createElement('div');
+  if (role === 'ai') {
+    const name = (S.cur.topic.aiRole || 'Partner').split('(')[0].trim();
+    const showText = $('optText').checked || !TTS.ok;
+    if (concern) {
+      div.className = 'b ai concern';
+      div.innerHTML = `<div class="who"><span class="aitag">AI</span>${esc(name)}</div><div class="txt">${esc(text)}</div>`;
+      $('chat').appendChild(div); div.scrollIntoView({ behavior: 'smooth', block: 'end' });
+      return div;
+    }
+    div.className = 'b ai';
+    div.innerHTML = `<div class="who"><span class="aitag">AI</span>🔊 ${esc(name)}</div>
+      <div class="wave${showText ? ' hidden' : ''}">듣고 이해해 보세요. 어려우면 글자를 볼 수 있어요.</div>
+      <div class="txt${showText ? '' : ' veil'}">${esc(text)}</div>
+      <div class="tools">
+        ${TTS.ok ? '<button class="bAgain">🔁 다시 듣기</button>' : ''}
+        <button class="bShow">${showText ? '🙈 글자 숨기기' : '👀 글자 보기'}</button>
+      </div>`;
+    const again = div.querySelector('.bAgain');
+    if (again) again.onclick = () => speak(text);
+    div.querySelector('.bShow').onclick = e => {
+      const t = div.querySelector('.txt'), hidden = t.classList.toggle('veil');
+      div.querySelector('.wave').classList.toggle('hidden', !hidden);
+      e.target.textContent = hidden ? '👀 글자 보기' : '🙈 글자 숨기기';
+    };
+    if (speakNow) speak(text);
+  } else {
+    div.className = 'b st';
+    div.textContent = text;
+  }
+  $('chat').appendChild(div);
+  div.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  return div;
+}
+
+function toggleAllText() {
+  saveOpts();
+  const on = $('optText').checked;
+  document.querySelectorAll('.b.ai').forEach(b => {
+    b.querySelector('.txt').classList.toggle('veil', !on);
+    b.querySelector('.wave').classList.toggle('hidden', on);
+    b.querySelector('.bShow').textContent = on ? '🙈 글자 숨기기' : '👀 글자 보기';
+  });
+}
+function saveOpts() { store.set('sp_text', $('optText').checked ? '1' : '0'); store.set('sp_slow', $('optSlow').checked ? '1' : '0'); }
+
+/* ── 말하기(음성 인식) ── */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const L = { rec: null, on: false, heard: '', interim: '' };
+
+function setupDock() {
+  $('dock').classList.remove('hidden');
+  const canTalk = !!SR;
+  $('micBtn').classList.toggle('hidden', !canTalk);
+  $('heard').classList.toggle('hidden', !canTalk);
+  $('heardBtns').querySelectorAll('#bSend,#bMore,#bRedo').forEach(b => b.classList.toggle('hidden', !canTalk));
+  $('typeBox').classList.toggle('hidden', canTalk || !S.typing);
+  if (!canTalk && !S.typing) {
+    $('heard').classList.remove('hidden');
+    $('heard').textContent = '이 브라우저는 음성 인식이 안 돼요. 크롬(안드로이드)이나 사파리(아이폰)로 열어 주세요.';
+  }
+  clearHeard();
+}
+
+function micTap() {
+  if (S.cur.busy || S.cur.done) return;
+  if (L.on) { L.rec && L.rec.stop(); return; }
+  startListening(false);
+}
+
+function startListening(append) {
+  if (!SR || S.cur.busy || S.cur.done) return;
+  stopTTS(); unlockTTS();
+  if (!append) L.heard = '';
+  L.interim = '';
+  const rec = new SR();
+  rec.lang = 'en-US'; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
+  let finalText = '';
+  rec.onresult = e => {
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const r = e.results[i];
+      if (r.isFinal) finalText += r[0].transcript + ' '; else interim += r[0].transcript;
+    }
+    L.interim = (finalText + interim).trim();
+    renderHeard();
+  };
+  rec.onerror = e => {
+    const m = { 'not-allowed': '마이크 사용을 허용해 주세요. (주소창 옆 🔒 → 마이크 허용)', 'service-not-allowed': '마이크 사용을 허용해 주세요.',
+      'no-speech': '소리가 들리지 않았어요. 마이크를 누르고 조금 더 크게 말해 보세요.', 'audio-capture': '마이크를 찾을 수 없어요.',
+      'network': '음성 인식에 인터넷 연결이 필요해요.' }[e.error];
+    if (m) flashHeard(m);
+  };
+  rec.onend = () => {
+    L.on = false; L.rec = null;
+    const add = (finalText || L.interim).trim();
+    if (add) L.heard = (L.heard + ' ' + add).trim();
+    L.interim = '';
+    $('micBtn').classList.remove('on'); $('micBtn').textContent = '🎤';
+    renderHeard();
+  };
+  try { rec.start(); } catch (e) { return; }
+  L.rec = rec; L.on = true;
+  $('micBtn').classList.add('on'); $('micBtn').textContent = '■';
+  renderHeard();
+}
+
+function renderHeard() {
+  const text = (L.heard + ' ' + (L.on ? L.interim : '')).trim();
+  const h = $('heard');
+  if (text) { h.classList.remove('empty'); h.textContent = text; }
+  else { h.classList.add('empty'); h.textContent = L.on ? '듣고 있어요… 말을 마치면 ■를 누르거나 잠깐 쉬세요.' : '마이크를 누르고 영어로 말해요.'; }
+  const has = !!L.heard && !L.on && !S.cur.busy;
+  $('bSend').disabled = !has; $('bMore').disabled = !has; $('bRedo').disabled = !has;
+}
+function flashHeard(t) { const h = $('heard'); h.classList.add('empty'); h.textContent = t; }
+function clearHeard() { L.heard = ''; L.interim = ''; renderHeard(); }
+
+function sendHeard() { if (L.heard) sendTurn(L.heard); }
+function sendTyped() { const v = $('typeIn').value.trim(); if (v) { $('typeIn').value = ''; sendTurn(v); } }
+
+async function sendTurn(text) {
+  if (S.cur.busy || S.cur.done) return;
+  S.cur.busy = true; clearHeard();
+  addBubble('st', text);
+  const wait = document.createElement('div');
+  wait.className = 'b ai typing'; wait.textContent = '…';
+  $('chat').appendChild(wait); wait.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  try {
+    const d = await api('turn', { token: S.token, id: S.cur.id, text }, true);
+    wait.remove();
+    S.cur.turns = d.turns; updateTurn();
+    addBubble('ai', d.reply, !d.concern, d.concern);
+    if (d.done) { S.cur.busy = false; await finishPractice(!d.concern); return; }
+  } catch (e) {
+    wait.remove();
+    const last = $('chat').lastElementChild; if (last && last.classList.contains('st')) last.remove();
+    L.heard = text; renderHeard();
+    if (!e.code) flashHeard('⚠️ ' + e.message + ' (보내기를 다시 눌러 주세요)');
+    $('bSend').disabled = false; $('bMore').disabled = false; $('bRedo').disabled = false;
+  }
+  S.cur.busy = false; renderHeard();
+}
+
+async function endEarly() {
+  if (S.cur.busy) return;
+  if (S.cur.turns < 1) return alert('한 번 이상 말한 다음에 끝낼 수 있어요.');
+  if (!confirm('대화를 끝내고 피드백을 받을까요?')) return;
+  await finishPractice(false);
+}
+
+async function finishPractice(auto) {
+  S.cur.done = true; S.cur.active = false;
+  if (L.on && L.rec) L.rec.abort();
+  $('dock').classList.add('hidden');
+  try {
+    if (auto) await waitSpeech();
+    const d = await api('finish', { token: S.token, id: S.cur.id }, false);
+    S.cur.fin = d;
+    renderFeedback($('fbCard'), d.feedback);
+    $('fbCard').classList.remove('hidden');
+    if (d.pronOn) renderPronPractice(d);
+    $('doneBox').classList.remove('hidden');
+    $('fbCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (e) {
+    if (!e.code) {
+      $('fbCard').classList.remove('hidden');
+      $('fbCard').innerHTML = `<div class="msg err">${esc(e.message)}</div><button class="btn" style="margin-top:10px" onclick="finishPractice(false)">피드백 다시 받기</button>`;
+    }
+  }
+}
+
+function renderFeedback(el, fb) {
+  if (!fb) { el.innerHTML = ''; return; }
+  if (fb.concern && !(fb.good && fb.good.length)) {
+    el.innerHTML = `<h2>💛 이번 연습은 선생님이 함께 볼게요</h2><p>선생님이 대화를 읽고 함께 이야기 나눌 거예요. 지금 힘든 일이 있다면 선생님이나 믿을 수 있는 어른에게 꼭 말해 주세요.</p>`;
+    return;
+  }
+  el.innerHTML = `
+    <h2>📝 AI 피드백</h2><p class="sub" style="margin-top:-6px">🤖 사람이 아닌 AI가 만든 피드백이에요. 틀릴 수 있어요.</p>
+    ${fb.good && fb.good.length ? `<h3>👍 잘한 점</h3><ul>${fb.good.map(g => `<li>${esc(g)}</li>`).join('')}</ul>` : ''}
+    ${fb.practice && fb.practice.length ? `<h3>💪 연습할 점</h3>${fb.practice.map(p => `
+      <div class="pr"><div>${esc(p.point)}</div>
+        ${p.said ? `<div class="said">내가 한 말: “${esc(p.said)}”</div>` : ''}
+        ${p.better ? `<div class="better">이렇게 말해 봐요: “${esc(p.better)}” ${TTS.ok ? `<button class="btn small light" style="padding:3px 8px;font-size:12px" data-say="${esc(p.better)}">🔊</button>` : ''}</div>` : ''}
+      </div>`).join('')}` : ''}
+    ${fb.expressions && fb.expressions.length ? `<h3>🗣️ 핵심 표현</h3><ul style="list-style:none;padding-left:4px">${fb.expressions.map(x => `<li class="${x.used ? 'ex-ok' : 'ex-no'}">${x.used ? '✔' : '○'} ${esc(x.expr)}</li>`).join('')}</ul>` : ''}
+    ${fb.cheer ? `<p style="margin-top:12px;font-weight:600">🌱 ${esc(fb.cheer)}</p>` : ''}`;
+}
+
+/* ── 발음 연습: 문장마다 녹음 → Azure 발음 평가 → Claude 쉬운 피드백 ── */
+const P = { sentences: [], recs: [], left: 0, max: 20 };
+
+function renderPronPractice(d) {
+  const el = $('pronCard');
+  if (!d.pronOn) { el.classList.add('hidden'); return; }
+  el.classList.remove('hidden');
+  P.sentences = d.pronSentences || []; P.recs = P.sentences.map(() => null); P.left = d.pronLeft; P.max = d.maxSeconds || 20;
+  el.innerHTML = `
+    <h2>🎧 발음 연습</h2>
+    <p class="sub" style="margin-top:0">① 🔊로 먼저 들어요 → ② ⏺를 누르고 <b>한 문장</b>을 읽은 뒤 ■로 멈춰요 → ③ 읽은 문장이 생기면 아래 버튼으로 피드백을 받아요.<br>🎙️ 녹음은 발음 평가에만 쓰이고 저장되지 않아요.</p>
+    <div id="pronRows"></div>
+    <div class="recbox" id="recBox"></div>
+    <div id="pronResults">${(d.pron || []).map((a, i) => pronHTML(a, i)).join('')}</div>`;
+  renderPronRows(); renderRecBox();
+}
+
+function renderPronRows() {
+  const box = $('pronRows'); if (!box) return;
+  const canRec = navigator.mediaDevices && navigator.mediaDevices.getUserMedia;
+  box.innerHTML = P.sentences.map((s, i) => {
+    const on = R.on && R.idx === i, has = !!P.recs[i];
+    return `<div class="sent"><span class="grow">${i + 1}. ${esc(s)}</span>
+      ${TTS.ok ? `<button data-say="${esc(s)}">🔊</button>` : ''}
+      ${canRec && P.left > 0 ? `<button class="recb ${on ? 'on' : ''}" onclick="recToggle(${i})">${on ? '■ <span class="timer" id="recT">0</span>초' : (has ? '⏺ 다시' : '⏺ 녹음')}</button>` : ''}
+      ${has && !on ? `<button onclick="playMine(${i})">▶ 내 목소리</button><span class="done">✓</span>` : ''}</div>`;
+  }).join('');
+}
+
+function renderRecBox() {
+  const box = $('recBox'); if (!box) return;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { box.innerHTML = '<div class="msg err">이 브라우저에서는 녹음을 할 수 없어요. 크롬이나 사파리로 열어 주세요.</div>'; return; }
+  if (P.left <= 0) { box.innerHTML = '<p class="sub">이번 연습의 발음 피드백을 모두 받았어요. 수고했어요! 👏</p>'; return; }
+  const n = P.recs.filter(Boolean).length;
+  box.innerHTML = `<button class="btn warm" ${n && !R.on ? '' : 'disabled'} onclick="sendPron()">발음 피드백 받기 (${n}문장)</button>
+    <div class="sub" style="margin-top:6px">남은 피드백 ${P.left}번</div>`;
+}
+
+function wordClass(w) {
+  if (w.err === 'Omission') return 'o';
+  if (w.acc === null || w.acc === undefined) return '';
+  return w.acc >= 80 ? 'g' : w.acc >= 60 ? 'm' : 'l';
+}
+
+function pronHTML(a, i) {
+  const fb = a.fb || {};
+  const res = (a.results || []).map(r => r.status === 'Success'
+    ? `<div class="pres"><div class="words">${(r.words || []).filter(w => w.err !== 'Insertion').map(w => `<span class="w ${wordClass(w)}">${esc(w.w)}</span>`).join(' ')}</div>
+        <div class="scores">정확도 ${r.accuracy ?? '-'} · 유창성 ${r.fluency ?? '-'} · 억양 ${r.prosody ?? '-'}</div></div>`
+    : `<div class="pres"><div>${esc(r.sentence)}</div><div class="scores">잘 들리지 않았어요. 조용한 곳에서 다시 읽어 보세요.</div></div>`).join('');
+  return `<div class="pr" style="background:var(--main-2)">
+    <div style="font-weight:700;color:var(--main)">${i + 1}번째 발음 피드백 <span class="sub" style="font-weight:400">${esc(a.at || '')}</span></div>
+    <div class="legend">🟢 잘했어요 · 🟡 조금 더 · 🔴 연습해요 · <s>회색</s> 빠뜨린 단어 · 점수는 연습용 참고 자료예요</div>
+    ${res}
+    ${fb.unclear ? '' : '<p class="sub" style="margin:6px 0 0">🤖 아래 설명은 AI가 점수를 보고 만든 거예요.</p>'}
+    ${fb.overall ? `<p style="margin:6px 0">${esc(fb.overall)}</p>` : ''}
+    ${fb.good && fb.good.length ? `<div><b>👍 잘한 점</b><ul>${fb.good.map(g => `<li>${esc(g)}</li>`).join('')}</ul></div>` : ''}
+    ${fb.practice && fb.practice.length ? `<div><b>💪 연습할 소리</b><ul>${fb.practice.map(x => `<li><b>${esc(x.word)}</b> — ${esc(x.issue)}<br><span class="sub">👉 ${esc(x.tip)}</span></li>`).join('')}</ul></div>` : ''}
+    ${fb.intonation ? `<div><b>🎵 강세·억양</b><div>${esc(fb.intonation)}</div></div>` : ''}
+  </div>`;
+}
+
+const R = { on: false, idx: -1, ctx: null, stream: null, src: null, proc: null, chunks: [], rate: 44100, t0: 0, timer: null };
+
+async function recToggle(i) {
+  if (R.starting) return; // 마이크를 여는 중에 또 누른 경우
+  if (R.on) { const was = R.idx; recStop(); if (was === i) return; }
+  stopTTS();
+  R.starting = true;
+  try { R.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+  catch (e) { R.starting = false; alert('마이크 사용을 허용해 주세요. (주소창 옆 🔒 → 마이크 허용)'); return; }
+  R.starting = false;
+  R.ctx = new (window.AudioContext || window.webkitAudioContext)();
+  if (R.ctx.state === 'suspended') await R.ctx.resume();
+  R.rate = R.ctx.sampleRate; R.chunks = []; R.idx = i;
+  R.src = R.ctx.createMediaStreamSource(R.stream);
+  R.proc = R.ctx.createScriptProcessor(4096, 1, 1);
+  R.proc.onaudioprocess = e => { if (R.on) R.chunks.push(new Float32Array(e.inputBuffer.getChannelData(0))); };
+  R.src.connect(R.proc); R.proc.connect(R.ctx.destination);
+  R.on = true; R.t0 = Date.now();
+  renderPronRows(); renderRecBox();
+  R.timer = setInterval(() => {
+    const s = Math.floor((Date.now() - R.t0) / 1000);
+    const el = $('recT'); if (el) el.textContent = s;
+    if (s >= P.max) recStop();
+  }, 250);
+}
+
+function recStop() {
+  if (!R.on) return;
+  R.on = false; clearInterval(R.timer);
+  try { R.proc.disconnect(); R.src.disconnect(); } catch (e) {}
+  R.stream.getTracks().forEach(t => t.stop());
+  R.ctx.close();
+  let len = 0; R.chunks.forEach(c => len += c.length);
+  const all = new Float32Array(len); let o = 0; R.chunks.forEach(c => { all.set(c, o); o += c.length; });
+  R.chunks = [];
+  const i = R.idx; R.idx = -1;
+  if (len / R.rate < 0.8) { renderPronRows(); renderRecBox(); alert('녹음이 너무 짧아요. 문장을 끝까지 읽어 주세요.'); return; }
+  if (P.recs[i] && P.recs[i].url) URL.revokeObjectURL(P.recs[i].url);
+  const wav = encodeWAV(downsample(all, R.rate, 16000), 16000);
+  P.recs[i] = { wav, url: URL.createObjectURL(wav) };
+  renderPronRows(); renderRecBox();
+}
+
+function playMine(i) { stopTTS(); const r = P.recs[i]; if (r) new Audio(r.url).play(); }
+
+function downsample(buf, from, to) {
+  if (to >= from) return buf;
+  const ratio = from / to, out = new Float32Array(Math.floor(buf.length / ratio));
+  let pos = 0;
+  for (let i = 0; i < out.length; i++) {
+    const end = Math.floor((i + 1) * ratio); let sum = 0, n = 0;
+    for (; pos < end && pos < buf.length; pos++) { sum += buf[pos]; n++; }
+    out[i] = n ? sum / n : 0;
+  }
+  return out;
+}
+
+function encodeWAV(samples, rate) {
+  const buf = new ArrayBuffer(44 + samples.length * 2), v = new DataView(buf);
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + samples.length * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true);
+  v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data');
+  v.setUint32(40, samples.length * 2, true);
+  let peak = 0; for (let i = 0; i < samples.length; i++) peak = Math.max(peak, Math.abs(samples[i]));
+  const gain = peak > 0 && peak < 0.5 ? 0.9 / peak : 1; // 작은 목소리는 조금 키우기
+  for (let i = 0, o = 44; i < samples.length; i++, o += 2) {
+    const s = Math.max(-1, Math.min(1, samples[i] * gain));
+    v.setInt16(o, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+  }
+  return new Blob([v], { type: 'audio/wav' });
+}
+
+
+function blobToB64(blob) {
+  return new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = no; r.readAsDataURL(blob); });
+}
+
+async function sendPron() {
+  const idx = P.recs.map((r, i) => r ? i : -1).filter(i => i >= 0);
+  if (!idx.length) return;
+  try {
+    const items = [];
+    for (const i of idx) items.push({ i, audio: await blobToB64(P.recs[i].wav) });
+    loading(true, '발음을 평가하고 있어요…');
+    const d = await api('pron', { token: S.token, id: S.cur.id, items }, true);
+    loading(false);
+    P.left = d.left;
+    P.recs.forEach(r => r && URL.revokeObjectURL(r.url)); P.recs = P.sentences.map(() => null);
+    const n = $('pronResults').children.length;
+    $('pronResults').insertAdjacentHTML('beforeend', pronHTML(d.attempt, n));
+    renderPronRows(); renderRecBox();
+    $('pronResults').lastElementChild.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (e) { loading(false); if (!e.code) alert(e.message); }
+}
+
+/* ── 소리로 읽어 주기(TTS) ── */
+document.addEventListener('click', e => { const b = e.target.closest('[data-say]'); if (b) speak(b.dataset.say); });
+const TTS = { ok: 'speechSynthesis' in window, voice: null, unlocked: false };
+function loadVoices() {
+  if (!TTS.ok) return;
+  const pick = () => {
+    const vs = speechSynthesis.getVoices().filter(v => /^en[-_]/i.test(v.lang));
+    const pref = [/Google US English/i, /Samantha/i, /Aria/i, /Jenny/i, /en[-_]US/i];
+    for (const p of pref) { const v = vs.find(x => p.test(x.name) || p.test(x.lang)); if (v) { TTS.voice = v; return; } }
+    TTS.voice = vs[0] || null;
+  };
+  pick(); speechSynthesis.onvoiceschanged = pick;
+}
+function unlockTTS() {
+  if (!TTS.ok || TTS.unlocked) return;
+  const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); TTS.unlocked = true;
+}
+function speak(text) {
+  if (!TTS.ok) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'en-US'; if (TTS.voice) u.voice = TTS.voice;
+  u.rate = $('optSlow').checked ? 0.72 : 0.92;
+  speechSynthesis.speak(u);
+}
+function stopTTS() { if (TTS.ok) speechSynthesis.cancel(); }
+function waitSpeech() {
+  return new Promise(ok => {
+    if (!TTS.ok) return ok();
+    const t0 = Date.now();
+    const iv = setInterval(() => { if (!speechSynthesis.speaking || Date.now() - t0 > 15000) { clearInterval(iv); ok(); } }, 300);
+  });
+}
+function stopAll() {
+  stopTTS();
+  if (L.on && L.rec) { try { L.rec.abort(); } catch (e) {} }
+  if (R.on) recStop();
+}
+
+function leavePractice() {
+  if (S.cur && S.cur.active && S.cur.turns > 0 && !confirm('대화가 아직 끝나지 않았어요. 나갈까요? (1시간 안에 다시 들어오면 이어서 할 수 있어요)')) return;
+  goHome();
+}
+
+/* ═════════════ 학생: 지난 기록 ═════════════ */
+async function openRecord(id) {
+  try {
+    const d = await api('record', { token: S.token, id });
+    CUR_REC = d;
+    $('recBody').innerHTML = `
+      <div class="card">
+        <h2>${esc(d.topicTitle)}</h2>
+        <div class="sub">${esc(d.start)} · 말한 횟수 ${d.turns}번</div>
+        ${d.teacherFb ? `<h3>✉️ 선생님 피드백</h3><div class="tfb">${esc(d.teacherFb)}</div>` : ''}
+        <h3>💬 대화</h3>${transcriptHTML(d)}
+      </div>
+      <div class="card fb" id="recFb"></div>
+      ${d.pron && d.pron.length ? `<div class="card fb"><h2>🎧 발음 피드백</h2>${d.pron.map((a, i) => pronHTML(a, i)).join('')}</div>` : ''}
+      ${d.status === '진행중' ? '<div class="msg info">아직 끝나지 않은 대화예요. 주제를 다시 누르면 1시간 안에는 이어서 할 수 있어요.</div>' : ''}
+      ${d.status === '완료' && d.pronOn && d.pronLeft > 0 ? `<div style="text-align:center"><button class="btn" onclick="resumePron()">발음 연습 더 하기 (남은 ${d.pronLeft}번)</button></div>` : ''}`;
+    renderFeedback($('recFb'), d.feedback);
+    if (!d.feedback) $('recFb').classList.add('hidden');
+    show('vRecord');
+  } catch (e) { if (!e.code) alert(e.message); }
+}
+
+function resumePron() {
+  const d = CUR_REC;
+  const t = S.home && S.home.topics.find(x => x.id === d.topicId);
+  if (t) openTopic(t.id);
+  else {
+    S.cur = { topic: { aiRole: d.aiName } };
+    $('pTitle').textContent = d.topicTitle; $('pSituation').innerHTML = ''; $('pHelpBody').innerHTML = '';
+    ['chatCard', 'fbCard', 'pronCard', 'doneBox'].forEach(i => $(i).classList.add('hidden'));
+    show('vPractice');
+  }
+  Object.assign(S.cur, { id: d.id, done: true, active: false });
+  $('pStartBox').classList.add('hidden');
+  $('pHelp').open = false;
+  renderFeedback($('fbCard'), d.feedback); $('fbCard').classList.toggle('hidden', !d.feedback);
+  renderPronPractice(d);
+  $('doneBox').classList.remove('hidden');
+  $('pronCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function transcriptHTML(d) {
+  return `<div class="transcript">${d.history.map(h => `<div class="line"${h.flag === 'concern' ? ' style="background:#fff8e6;border-radius:6px;padding:4px 6px"' : ''}><span class="who" style="color:${h.r === 'ai' ? 'var(--warm)' : 'var(--main)'}">${h.r === 'ai' ? esc(d.aiName) + '(AI)' : '나'}</span> ${esc(h.t)}</div>`).join('')}</div>`;
+}
+
+/* ═════════════ 교사 ═════════════ */
+async function doTeacherLogin(ev) {
+  ev.preventDefault(); msg('tLoginMsg', '');
+  try {
+    const d = await api('tLogin', { pw: $('tPw').value });
+    $('tPw').value = '';
+    S.tToken = d.token; store.set('sp_ttok', d.token);
+    S.tDefaultPw = d.defaultPw;
+    openTeacher();
+  } catch (e) { msg('tLoginMsg', e.message); }
+  return false;
+}
+function teacherLogout(text) {
+  S.tToken = ''; store.set('sp_ttok', null);
+  closeModal('mDetail');
+  showLogin();
+  if (text) setTimeout(() => { $('vLogin').querySelector('.teacher-entry').open = true; msg('tLoginMsg', text); }, 50);
+}
+
+async function openTeacher() {
+  show('vTeacher');
+  tTab('A');
+  try {
+    const st = await api('tState', { token: S.tToken });
+    renderTState(st);
+  } catch (e) { if (!e.code) msg('tNotice', e.message); }
+}
+
+function renderTState(st) {
+  S.tState = st;
+  const notes = [];
+  if (S.tDefaultPw) notes.push('교사 비밀번호가 처음 값(teacher1234) 그대로예요. 설정 시트에서 꼭 바꿔 주세요.');
+  if (!st.claudeKey) notes.push('Claude 키가 없어요. 스프레드시트 메뉴 [🎙️ 말하기앱 → 2. Claude API 키 입력]에서 넣어 주세요.');
+  if (st.pronOn && !st.azureKey) notes.push('발음 평가(Azure) 키가 없어요. 메뉴 [3. Azure 발음 평가 키 입력]에서 넣거나, 설정 시트의 발음연습을 N으로 바꾸세요.');
+  const alert = st.concernCount ? `<div class="alert">⚠️ <b>교사 확인이 필요한 연습 기록이 ${st.concernCount}건 있어요.</b> [연습 기록] 탭에서 상태를 "⚠️ 확인 필요"로 골라 확인해 주세요. 학교의 위기 학생 지원 절차(상담 선생님 등)에 따라 살펴보고, 확인한 뒤에는 교사 피드백을 남겨 주세요.</div>` : '';
+  $('tNotice').innerHTML = alert + notes.map(n => `<div class="msg info" style="margin:0 0 10px">${esc(n)}</div>`).join('')
+    + '<p class="sub" style="margin:0 0 12px">AI 피드백과 발음 점수는 연습용 참고 자료예요. 성적에 그대로 쓰지 말고, 중요한 판단은 선생님이 직접 확인해 주세요.</p>';
+  const sw = $('swBtn');
+  sw.className = 'switch ' + (st.on ? 'on' : 'off');
+  sw.textContent = st.on ? '학생 연습 ON  (누르면 OFF)' : '학생 연습 OFF  (누르면 ON)';
+  $('swInfo').textContent = `ON이어도 ${st.days} · ${st.startT}~${st.endT}에만 들어올 수 있어요. (설정 시트에서 바꿀 수 있어요)`;
+  const url = studentURL(st.code);
+  $('qr').innerHTML = ''; $('codeText').textContent = '코드 ' + st.code; $('qrUrl').textContent = url;
+  if (window.QRCode) new QRCode($('qr'), { text: url, width: 220, height: 220, correctLevel: QRCode.CorrectLevel.M });
+  else $('qr').textContent = 'QR 코드를 그리지 못했어요. 아래 주소를 쓰세요.';
+}
+function studentURL(code) { return location.origin + location.pathname + '?c=' + encodeURIComponent(code); }
+async function tToggle() { try { renderTState(await api('tSetOpen', { token: S.tToken, on: !S.tState.on })); } catch (e) { if (!e.code) alert(e.message); } }
+async function tNewCode() {
+  if (!confirm('새 코드를 만들면 지금 QR 코드로는 들어올 수 없어요. 만들까요?')) return;
+  try { renderTState(await api('tNewCode', { token: S.tToken })); } catch (e) { if (!e.code) alert(e.message); }
+}
+function bigQR() {
+  const url = studentURL(S.tState.code), size = Math.min(window.innerWidth, window.innerHeight) * 0.62;
+  $('qrBig').innerHTML = '';
+  if (window.QRCode) new QRCode($('qrBig'), { text: url, width: size, height: size, correctLevel: QRCode.CorrectLevel.M });
+  $('codeBig').textContent = S.tState.code;
+  $('bigQR').classList.remove('hidden');
+}
+
+function tTab(k) {
+  $('tabA').classList.toggle('on', k === 'A'); $('tabB').classList.toggle('on', k === 'B');
+  $('tA').classList.toggle('hidden', k !== 'A'); $('tB').classList.toggle('hidden', k !== 'B');
+  if (k === 'B' && !S.tData) tLoadSessions();
+}
+
+async function tLoadSessions() {
+  try {
+    const d = await api('tSessions', { token: S.tToken });
+    S.tData = d;
+    const keep = { c: $('fCls').value, t: $('fTopic').value };
+    const classes = [...new Set(d.sessions.map(s => s.cls))].sort();
+    $('fCls').innerHTML = '<option value="">반 전체</option>' + classes.map(c => `<option>${esc(c)}</option>`).join('');
+    $('fTopic').innerHTML = '<option value="">주제 전체</option>' + d.topics.map(t => `<option value="${esc(t.id)}">${esc(t.title)}</option>`).join('');
+    $('fCls').value = keep.c; $('fTopic').value = keep.t;
+    renderTList();
+  } catch (e) { if (!e.code) alert(e.message); }
+}
+
+function tFiltered() {
+  if (!S.tData) return [];
+  const c = $('fCls').value, t = $('fTopic').value, st = $('fState').value, q = $('fQ').value.trim();
+  return S.tData.sessions.filter(s =>
+    (!c || s.cls === c) && (!t || s.topicId === t) &&
+    (!st || (st === 'nofb' ? (s.status === '완료' && !s.hasTeacherFb) : st === 'concern' ? s.concern : s.status === st)) &&
+    (!q || s.name.includes(q) || s.sid.includes(q)));
+}
+
+function renderTList() {
+  const list = tFiltered();
+  $('tCount').textContent = `${list.length}개`;
+  $('chkAll').checked = false;
+  $('tList').innerHTML = list.map(s => `
+    <tr class="click" data-id="${esc(s.id)}">
+      <td onclick="event.stopPropagation()"><input type="checkbox" class="chk" value="${esc(s.id)}"></td>
+      <td>${esc(s.start.slice(5))}</td><td>${esc(s.cls)}</td><td>${esc(s.sid)}</td><td>${esc(s.name)}</td>
+      <td>${esc(s.topicTitle)}</td><td class="hide-m">${s.turns}</td><td class="hide-m">${s.pronCount || '-'}</td>
+      <td>${s.concern ? (s.hasTeacherFb ? '<span class="pill">⚠️ 확인함</span> ' : '<span class="pill alert">⚠️ 확인 필요</span> ') : ''}${s.status === '완료' ? (s.hasTeacherFb ? '<span class="pill">피드백함</span>' : '완료') : `<span class="pill gray">${esc(s.status)}</span>`}</td>
+    </tr>`).join('') || '<tr><td colspan="9" class="sub">기록이 없어요.</td></tr>';
+  $('tList').querySelectorAll('tr.click').forEach(tr => tr.onclick = () => tOpen(tr.dataset.id));
+}
+function tCheckAll(on) { document.querySelectorAll('.chk').forEach(c => c.checked = on); }
+
+async function tOpen(id) {
+  try {
+    const d = await api('tSession', { token: S.tToken, id });
+    CUR_T = d;
+    $('dTitle').textContent = `${d.cls} ${d.sid} ${d.name}`;
+    $('dBody').innerHTML = `
+      ${d.concern ? `<div class="alert" style="margin-top:10px">⚠️ <b>교사 확인 필요</b> — ${esc(d.concernNote || 'AI가 걱정되는 말을 발견했어요.')}<br>학생에게는 AI 피드백 대신 "선생님이 함께 볼게요" 안내만 보였어요. AI 판단이라 틀릴 수 있으니 대화를 직접 읽고, 학교 절차에 따라 살펴봐 주세요. 확인한 뒤 교사 피드백을 남기면 목록에 '확인함'으로 표시돼요.</div>` : ''}
+      <div class="sub">${esc(d.topicTitle)} · ${esc(d.start)} · 말한 횟수 ${d.turns}번 · ${esc(d.status)}</div>
+      <h3>💬 대화</h3>${transcriptHTML(Object.assign({}, d, { aiName: d.aiName }))}
+      <div class="fb" id="dFbAi"></div>
+      ${d.pron && d.pron.length ? `<div class="fb"><h3>🎧 발음 피드백</h3>${d.pron.map((a, i) => pronHTML(a, i)).join('')}</div>` : ''}`;
+    $('dBody').querySelectorAll('.transcript .who').forEach(w => { if (w.textContent === '나') w.textContent = '학생'; });
+    if (d.concern && d.feedback && d.feedback.concern && !(d.feedback.good && d.feedback.good.length)) d.feedback = null;
+    renderFeedback($('dFbAi'), d.feedback);
+    $('dFb').value = d.teacherFb || '';
+    $('dFbMsg').textContent = d.teacherFbAt ? `저장: ${d.teacherFbAt}` : '';
+    $('mDetail').classList.remove('hidden');
+  } catch (e) { if (!e.code) alert(e.message); }
+}
+
+async function tSaveFb() {
+  try {
+    const d = await api('tFeedback', { token: S.tToken, id: CUR_T.id, text: $('dFb').value });
+    CUR_T.teacherFb = d.teacherFb; CUR_T.teacherFbAt = d.teacherFbAt;
+    $('dFbMsg').textContent = d.teacherFbAt ? `저장했어요 (${d.teacherFbAt})` : '지웠어요';
+    const s = S.tData && S.tData.sessions.find(x => x.id === CUR_T.id);
+    if (s) { s.hasTeacherFb = !!d.teacherFb; renderTList(); }
+  } catch (e) { if (!e.code) alert(e.message); }
+}
+
+async function tPrintChecked() {
+  const ids = [...document.querySelectorAll('.chk:checked')].map(c => c.value);
+  if (!ids.length) return alert('인쇄할 기록을 체크해 주세요. (맨 위 칸을 체크하면 목록 전체가 선택돼요)');
+  try {
+    loading(true, `${ids.length}개 기록을 불러오는 중…`);
+    const list = await api('tMany', { token: S.tToken, ids }, true);
+    loading(false);
+    printSessions(list, true);
+  } catch (e) { loading(false); if (!e.code) alert(e.message); }
+}
+
+/* ═════════════ 인쇄 ═════════════ */
+function printSessions(list, teacherView) {
+  const fbBlock = fb => {
+    if (!fb) return '';
+    if (fb.concern && !(fb.good && fb.good.length)) return '<h3>AI 피드백</h3><div>(교사 확인 필요 — AI 피드백 없음)</div>';
+    return `<h3>AI 피드백</h3>
+      ${fb.good && fb.good.length ? `<b>잘한 점</b><ul>${fb.good.map(g => `<li>${esc(g)}</li>`).join('')}</ul>` : ''}
+      ${fb.practice && fb.practice.length ? `<b>연습할 점</b><ul>${fb.practice.map(p => `<li>${esc(p.point)}${p.said ? `<br>내가 한 말: “${esc(p.said)}”` : ''}${p.better ? `<br>이렇게 말해 봐요: “${esc(p.better)}”` : ''}</li>`).join('')}</ul>` : ''}
+      ${fb.expressions && fb.expressions.length ? `<b>핵심 표현</b><ul>${fb.expressions.map(x => `<li>${x.used ? '✔' : '○'} ${esc(x.expr)}</li>`).join('')}</ul>` : ''}
+      ${fb.cheer ? `<div>${esc(fb.cheer)}</div>` : ''}`;
+  };
+  $('print').innerHTML = list.map(d => `
+    <div class="pp">
+      <h2>${esc(d.topicTitle)}</h2>
+      <div class="meta">${esc(d.cls)} · ${esc(d.sid)} · ${esc(d.name)} &nbsp;|&nbsp; ${esc(d.start)} &nbsp;|&nbsp; 말한 횟수 ${d.turns}번 &nbsp;|&nbsp; AI 피드백과 점수는 연습용 참고 자료</div>
+      ${teacherView && d.concern ? `<div><b>⚠️ 교사 확인 필요:</b> ${esc(d.concernNote || '')}</div>` : ''}
+      <h3>대화</h3>
+      ${d.history.map(h => `<div class="line"><b>${h.r === 'ai' ? esc(d.aiName) + '(AI)' : '학생'}:</b> ${esc(h.t)}</div>`).join('')}
+      ${fbBlock(d.feedback)}
+      ${d.pron && d.pron.length ? `<h3>발음 피드백</h3>${d.pron.map((a, i) => `
+        <div style="margin-bottom:6px"><b>${i + 1}회차</b> ${esc((a.fb || {}).overall || '')}
+        <ul>${(a.results || []).map(r => `<li>${esc(r.sentence)} — ${r.status === 'Success' ? `정확도 ${r.accuracy ?? '-'} · 유창성 ${r.fluency ?? '-'} · 억양 ${r.prosody ?? '-'}${(r.words || []).filter(w => w.acc !== null && w.acc < 60).length ? ` (연습: ${(r.words || []).filter(w => w.acc !== null && w.acc < 60).map(w => esc(w.w)).join(', ')})` : ''}` : '잘 들리지 않음'}</li>`).join('')}</ul>
+        ${((a.fb || {}).practice || []).length ? `<ul>${a.fb.practice.map(x => `<li>${esc(x.word)} — ${esc(x.issue)} → ${esc(x.tip)}</li>`).join('')}</ul>` : ''}
+        ${(a.fb || {}).intonation ? `<div>억양: ${esc(a.fb.intonation)}</div>` : ''}</div>`).join('')}` : ''}
+      ${d.teacherFb ? `<h3>교사 피드백</h3><div style="white-space:pre-wrap">${esc(d.teacherFb)}</div>` : ''}
+    </div>`).join('');
+  setTimeout(() => window.print(), 100);
+}
+</script>
+</body>
+</html>
