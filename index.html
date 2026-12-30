@@ -679,7 +679,10 @@ function saveOpts() { store.set('sp_text', $('optText').checked ? '1' : '0'); st
 
 /* ── 말하기(음성 인식) ── */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-const L = { rec: null, on: false, heard: '', interim: '' };
+// want: 학생이 ■를 누르기 전까지 true. 브라우저가 중간에 마이크를 꺼도 다시 켭니다.
+const L = { rec: null, on: false, want: false, heard: '', interim: '', lastHeard: 0, fails: 0, note: '', timer: null };
+const MIC_SILENCE_SEC = 20; // 이 시간(초) 동안 아무 말이 없으면 마이크를 끕니다
+const IS_ANDROID = /Android/i.test(navigator.userAgent);
 
 function setupDock() {
   $('dock').classList.remove('hidden');
@@ -697,52 +700,100 @@ function setupDock() {
 
 function micTap() {
   if (S.cur.busy || S.cur.done) return;
-  if (L.on) { L.rec && L.rec.stop(); return; }
+  if (L.on) { stopListening(false); return; }
   startListening(false);
 }
 
 function startListening(append) {
-  if (!SR || S.cur.busy || S.cur.done) return;
+  if (!SR || L.on || S.cur.busy || S.cur.done) return;
   stopTTS(); unlockTTS();
   if (!append) L.heard = '';
-  L.interim = '';
-  const rec = new SR();
-  rec.lang = 'en-US'; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
-  let finalText = '';
-  rec.onresult = e => {
-    let interim = '';
-    for (let i = e.resultIndex; i < e.results.length; i++) {
-      const r = e.results[i];
-      if (r.isFinal) finalText += r[0].transcript + ' '; else interim += r[0].transcript;
+  L.interim = ''; L.note = ''; L.fails = 0; L.lastHeard = Date.now();
+  L.on = true; L.want = true;
+  $('micBtn').classList.add('on'); $('micBtn').textContent = '■';
+  clearInterval(L.timer);
+  L.timer = setInterval(() => {
+    if (L.want && Date.now() - L.lastHeard > MIC_SILENCE_SEC * 1000) {
+      if (!L.heard && !L.interim) L.note = '소리가 들리지 않았어요. 마이크를 누르고 조금 더 크게 말해 보세요.';
+      stopListening(false);
     }
-    L.interim = (finalText + interim).trim();
+  }, 500);
+  listenOnce();
+  renderHeard();
+}
+
+// 음성 인식을 한 번 켭니다. 말이 잠깐 끊겨 저절로 꺼지면 onend에서 다시 부릅니다.
+function listenOnce() {
+  const rec = new SR(), startedAt = Date.now();
+  rec.lang = 'en-US'; rec.interimResults = true; rec.maxAlternatives = 1;
+  rec.continuous = !IS_ANDROID; // 안드로이드는 계속 듣기에서 같은 말이 겹쳐 적힐 수 있어 짧게 듣고 다시 켭니다
+  let ended = false, got = false;
+  rec.onresult = e => {
+    if (L.rec !== rec) return;
+    const parts = [];
+    for (let i = 0; i < e.results.length; i++) {
+      const t = e.results[i][0].transcript.trim();
+      if (!t) continue;
+      const prev = parts[parts.length - 1];
+      if (IS_ANDROID && prev && t.toLowerCase().startsWith(prev.toLowerCase())) parts[parts.length - 1] = t;
+      else parts.push(t);
+    }
+    L.interim = parts.join(' ');
+    got = true; L.lastHeard = Date.now(); L.fails = 0;
     renderHeard();
   };
   rec.onerror = e => {
+    if (L.rec !== rec) return;
     const m = { 'not-allowed': '마이크 사용을 허용해 주세요. (주소창 옆 🔒 → 마이크 허용)', 'service-not-allowed': '마이크 사용을 허용해 주세요.',
-      'no-speech': '소리가 들리지 않았어요. 마이크를 누르고 조금 더 크게 말해 보세요.', 'audio-capture': '마이크를 찾을 수 없어요.',
-      'network': '음성 인식에 인터넷 연결이 필요해요.' }[e.error];
-    if (m) flashHeard(m);
+      'audio-capture': '마이크를 찾을 수 없어요.', 'network': '음성 인식에 인터넷 연결이 필요해요.' }[e.error];
+    if (m) { L.note = m; L.want = false; }
   };
   rec.onend = () => {
-    L.on = false; L.rec = null;
-    const add = (finalText || L.interim).trim();
-    if (add) L.heard = (L.heard + ' ' + add).trim();
-    L.interim = '';
-    $('micBtn').classList.remove('on'); $('micBtn').textContent = '🎤';
+    if (ended || L.rec !== rec) return;
+    ended = true; L.rec = null;
+    keepHeard();
+    if (!L.want) { finishListening(); return; }
+    if (!got && Date.now() - startedAt < 1000) L.fails++;
+    if (L.fails >= 5) { L.note = '마이크가 자꾸 꺼져요. 마이크를 다시 눌러 주세요.'; finishListening(); return; }
     renderHeard();
+    setTimeout(() => { if (L.want && !L.rec) listenOnce(); }, L.fails ? 400 : 60);
   };
-  try { rec.start(); } catch (e) { return; }
-  L.rec = rec; L.on = true;
-  $('micBtn').classList.add('on'); $('micBtn').textContent = '■';
-  renderHeard();
+  L.rec = rec;
+  try { rec.start(); } catch (e) { L.rec = null; L.note = '마이크를 켜지 못했어요. 다시 눌러 주세요.'; finishListening(); }
 }
+
+function keepHeard() {
+  if (L.interim) L.heard = (L.heard + ' ' + L.interim).trim();
+  L.interim = '';
+}
+
+// ■를 눌렀을 때: 마지막 말까지 받아 적고 끕니다. now=true이면 바로 끕니다.
+function stopListening(now) {
+  if (!L.on) return;
+  L.want = false;
+  const rec = L.rec;
+  if (!rec) { finishListening(); return; }
+  if (now) { L.rec = null; try { rec.abort(); } catch (e) {} finishListening(); return; }
+  try { rec.stop(); } catch (e) {}
+  setTimeout(() => { if (L.rec === rec) { L.rec = null; try { rec.abort(); } catch (e) {} finishListening(); } }, 2000);
+}
+
+function finishListening() {
+  clearInterval(L.timer);
+  keepHeard();
+  L.on = false; L.want = false; L.rec = null;
+  $('micBtn').classList.remove('on'); $('micBtn').textContent = '🎤';
+  renderHeard();
+  if (L.note && !L.heard) flashHeard(L.note);
+  L.note = '';
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) stopListening(true); });
 
 function renderHeard() {
   const text = (L.heard + ' ' + (L.on ? L.interim : '')).trim();
   const h = $('heard');
   if (text) { h.classList.remove('empty'); h.textContent = text; }
-  else { h.classList.add('empty'); h.textContent = L.on ? '듣고 있어요… 말을 마치면 ■를 누르거나 잠깐 쉬세요.' : '마이크를 누르고 영어로 말해요.'; }
+  else { h.classList.add('empty'); h.textContent = L.on ? '듣고 있어요… 천천히 말해도 돼요. 다 말하면 ■를 누르세요.' : '마이크를 누르고 영어로 말해요.'; }
   const has = !!L.heard && !L.on && !S.cur.busy;
   $('bSend').disabled = !has; $('bMore').disabled = !has; $('bRedo').disabled = !has;
 }
@@ -784,7 +835,7 @@ async function endEarly() {
 
 async function finishPractice(auto) {
   S.cur.done = true; S.cur.active = false;
-  if (L.on && L.rec) L.rec.abort();
+  stopListening(true);
   $('dock').classList.add('hidden');
   try {
     if (auto) await waitSpeech();
@@ -998,6 +1049,7 @@ function unlockTTS() {
 }
 function speak(text) {
   if (!TTS.ok) return;
+  stopListening(true); // AI 목소리가 받아 적히지 않게
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
   u.lang = 'en-US'; if (TTS.voice) u.voice = TTS.voice;
@@ -1014,7 +1066,7 @@ function waitSpeech() {
 }
 function stopAll() {
   stopTTS();
-  if (L.on && L.rec) { try { L.rec.abort(); } catch (e) {} }
+  stopListening(true);
   if (R.on) recStop();
 }
 
