@@ -723,6 +723,18 @@ class MicRec {
   }
 }
 
+// 마이크가 차단돼 있으면 푸는 방법을 창으로 보여 줍니다
+async function micBlocked() {
+  try { return (await navigator.permissions.query({ name: 'microphone' })).state === 'denied'; } catch (e) { return false; }
+}
+function micHelp() {
+  const ua = navigator.userAgent;
+  const how = IS_IOS ? '① 주소창 옆의 페이지 메뉴 버튼을 눌러요.\n② 웹 사이트 설정 → 마이크 → 허용을 골라요.'
+    : /SamsungBrowser/i.test(ua) ? '① 주소창 왼쪽의 자물쇠 모양을 눌러요.\n② 권한 → 마이크 → 허용을 골라요.\n안 되면 크롬으로 열어 주세요.'
+    : '① 주소창 왼쪽의 아이콘(자물쇠 또는 줄 두 개)을 눌러요.\n② 권한 → 마이크를 켜요.';
+  alert('🎤 이 사이트의 마이크가 차단되어 있어요.\n\n' + how + '\n③ 화면을 새로 고침해요. 하던 대화는 이어서 할 수 있어요.\n\n그래도 안 되면 휴대폰 설정에서 브라우저 앱의 마이크도 허용해 주세요.');
+}
+
 function micFace(on) { $('micBtn').classList.toggle('on', on); $('micBtn').textContent = on ? '■' : '🎤'; }
 
 async function voiceStart(append) {
@@ -739,6 +751,7 @@ async function voiceStart(append) {
     catch (e) {
       if (job !== V.job) return;
       rec && rec.close();
+      if (e && e.name === 'NotAllowedError') setTimeout(micHelp, 50);
       return voiceEnd(e && e.name === 'NotAllowedError' ? '마이크 사용을 허용해 주세요. (주소창 옆 버튼 → 웹 사이트 설정 → 마이크 허용)' : '마이크를 켜지 못했어요. 다시 눌러 주세요.');
     }
     if (job !== V.job) { rec.close(); return; }
@@ -892,6 +905,7 @@ function listenOnce() {
     const m = { 'not-allowed': '마이크 사용을 허용해 주세요. (주소창 옆 🔒 → 마이크 허용)', 'service-not-allowed': '마이크 사용을 허용해 주세요.',
       'audio-capture': '마이크를 찾을 수 없어요.', 'network': '음성 인식에 인터넷 연결이 필요해요.' }[e.error];
     if (m) { L.note = m; L.want = false; }
+    if (e.error === 'not-allowed') micBlocked().then(b => { if (b) { USE_REC = false; flashHeard(m); micHelp(); } });
   };
   rec.onend = () => {
     if (ended || L.rec !== rec) return;
@@ -1095,7 +1109,7 @@ async function recToggle(i) {
   R.ctx = new (window.AudioContext || window.webkitAudioContext)(); // 누른 순간 만들어야 아이폰에서 소리가 들어옴
   if (R.ctx.state !== 'running') R.ctx.resume().catch(() => {});
   try { R.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
-  catch (e) { R.starting = false; R.ctx.close(); alert('마이크 사용을 허용해 주세요. (주소창 옆 🔒 → 마이크 허용)'); return; }
+  catch (e) { R.starting = false; R.ctx.close(); micHelp(); return; }
   if (R.ctx.state !== 'running') await Promise.race([R.ctx.resume(), new Promise(r => setTimeout(r, 1000))]);
   R.starting = false;
   R.rate = R.ctx.sampleRate; R.chunks = []; R.idx = i;
