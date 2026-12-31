@@ -431,7 +431,7 @@
     <ul>
       <li>🤖 대화 상대는 <b>사람이 아니라 AI</b>예요. AI도 틀릴 수 있어요.</li>
       <li>🙊 <b>이름, 전화번호, 주소, 학교 이름, SNS 아이디</b> 같은 개인 정보는 말하지 마세요.</li>
-      <li>🎙️ 내 목소리는 글자로 바꾸는 데(휴대폰 음성 인식)와 발음 평가(마이크로소프트 Azure)에만 쓰여요. <b>녹음 파일은 앱에 저장되지 않아요.</b></li>
+      <li>🎙️ 내 목소리는 글자로 바꾸는 데(휴대폰 음성 인식 또는 마이크로소프트 Azure)와 발음 평가(Azure)에만 쓰여요. <b>녹음 파일은 앱에 저장되지 않아요.</b></li>
       <li>👩‍🏫 대화 내용과 피드백은 <b>선생님이 볼 수 있어요.</b></li>
       <li>💛 연습과 관계없는 고민이 있거나 마음이 힘들면, AI가 아니라 <b>선생님이나 믿을 수 있는 어른</b>에게 이야기해 주세요.</li>
       <li>🏫 수업 시간에, 바르고 고운 말로 연습해요.</li>
@@ -684,9 +684,151 @@ const L = { rec: null, on: false, want: false, heard: '', interim: '', lastHeard
 const MIC_SILENCE_SEC = 20; // 이 시간(초) 동안 아무 말이 없으면 마이크를 끕니다
 const IS_ANDROID = /Android/i.test(navigator.userAgent);
 
+// 아이폰·아이패드는 AI 목소리가 나온 뒤 사파리 음성 인식이 멈추는 문제가 있어,
+// 직접 녹음한 소리를 서버(Azure)로 보내 글자로 바꿉니다. 음성 인식이 없는 브라우저도 같은 방식을 씁니다.
+const IS_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const CAN_REC = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && (window.AudioContext || window.webkitAudioContext));
+const USE_REC = CAN_REC && (IS_IOS || !SR);
+const VOICE_MAX_SEC = 40;
+const V = { state: 'idle', job: 0, rec: null, timer: null, fails: 0 }; // state: idle → opening → on → text
+
+class MicRec {
+  // 버튼을 누른 순간 바로 만들어야 아이폰에서 소리가 들어옵니다
+  constructor() { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); this.chunks = []; this.len = 0; this.level = 0; this.peak = 0; this.closed = false; if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); }
+  async open() {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    if (this.closed) { stream.getTracks().forEach(t => t.stop()); return; }
+    this.stream = stream;
+    if (this.ctx.state !== 'running') await Promise.race([this.ctx.resume(), new Promise(r => setTimeout(r, 1000))]);
+    if (this.closed) return;
+    this.src = this.ctx.createMediaStreamSource(stream);
+    this.proc = this.ctx.createScriptProcessor(4096, 1, 1);
+    this.proc.onaudioprocess = e => {
+      if (this.closed) return;
+      const c = new Float32Array(e.inputBuffer.getChannelData(0));
+      let m = 0; for (let i = 0; i < c.length; i++) m = Math.max(m, Math.abs(c[i]));
+      this.level = m; this.peak = Math.max(this.peak, m); this.chunks.push(c); this.len += c.length;
+    };
+    this.src.connect(this.proc); this.proc.connect(this.ctx.destination);
+  }
+  close() {
+    if (this.closed) return new Float32Array(0);
+    this.closed = true;
+    try { this.proc.disconnect(); this.src.disconnect(); } catch (e) {}
+    if (this.stream) this.stream.getTracks().forEach(t => t.stop());
+    this.rate = this.ctx.sampleRate; this.ctx.close().catch(() => {});
+    const all = new Float32Array(this.len); let o = 0; this.chunks.forEach(c => { all.set(c, o); o += c.length; });
+    this.chunks = [];
+    return all;
+  }
+}
+
+function micFace(on) { $('micBtn').classList.toggle('on', on); $('micBtn').textContent = on ? '■' : '🎤'; }
+
+async function voiceStart(append) {
+  if (V.state !== 'idle' || S.cur.busy || S.cur.done) return;
+  if (TTS.ok && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel();
+  const job = ++V.job;
+  if (!append) L.heard = '';
+  L.interim = ''; L.on = true; V.state = 'opening'; micFace(true);
+  renderHeard(); flashHeard('마이크를 켜고 있어요… 잠깐만 기다려 주세요.');
+  let rec, opened = false;
+  // 마이크는 켜졌는데 소리가 하나도 안 들어오면(아이폰 버그) 한 번 다시 엽니다
+  for (let tryNo = 0; tryNo < 2 && !opened; tryNo++) {
+    try { rec = V.rec = new MicRec(); await rec.open(); }
+    catch (e) {
+      if (job !== V.job) return;
+      rec && rec.close();
+      return voiceEnd(e && e.name === 'NotAllowedError' ? '마이크 사용을 허용해 주세요. (주소창 옆 버튼 → 웹 사이트 설정 → 마이크 허용)' : '마이크를 켜지 못했어요. 다시 눌러 주세요.');
+    }
+    if (job !== V.job) { rec.close(); return; }
+    const t0 = Date.now();
+    while (Date.now() - t0 < 1500 && rec.peak < 1e-5) { await new Promise(r => setTimeout(r, 60)); if (job !== V.job) return; }
+    opened = rec.peak >= 1e-5;
+    if (!opened) rec.close();
+  }
+  if (!opened) { V.fails++; return voiceEnd('마이크에서 소리가 들어오지 않아요. 화면을 새로 고침하면 하던 대화를 이어서 할 수 있어요.'); }
+  V.state = 'on';
+  const startAt = Date.now();
+  const show = () => {
+    const sec = Math.floor((Date.now() - startAt) / 1000), n = Math.min(5, Math.ceil(rec.level * 14));
+    const h = $('heard'); h.classList.toggle('empty', !L.heard);
+    h.textContent = (L.heard ? L.heard + ' ' : '') + '🔴 말하세요! ' + sec + '초 ' + '▮'.repeat(n) + '▯'.repeat(5 - n) + ' 다 말하면 ■를 누르세요.';
+    if (sec >= VOICE_MAX_SEC) voiceStop();
+  };
+  clearInterval(V.timer); V.timer = setInterval(show, 200); show();
+}
+
+function voiceEnd(note) {
+  clearInterval(V.timer);
+  V.state = 'idle'; V.rec = null; L.on = false; micFace(false);
+  $('micBtn').disabled = false;
+  if (V.fails >= 2 && S.typing) $('typeBox').classList.remove('hidden');
+  renderHeard();
+  if (note) {
+    flashHeard((L.heard ? L.heard + ' — ' : '') + note);
+  }
+}
+
+function voiceCancel() {
+  if (V.state === 'idle') return;
+  V.job++;
+  if (V.rec) V.rec.close();
+  voiceEnd('');
+}
+
+async function voiceStop() {
+  if (V.state === 'opening') return voiceCancel();
+  if (V.state !== 'on') return;
+  const job = V.job, rec = V.rec;
+  clearInterval(V.timer); V.state = 'text'; micFace(false); $('micBtn').disabled = true;
+  flashHeard('✍️ 말한 내용을 글자로 바꾸고 있어요…');
+  const raw = rec.close();
+  if (raw.length / rec.rate < 0.4) return voiceEnd('너무 짧아요. 🎤를 누르고 말한 다음 ■를 눌러 주세요.');
+  try {
+    const audio = await blobToB64(encodeWAV(squeezePauses(downsample(raw, rec.rate, 16000), 16000), 16000));
+    let d = null;
+    for (let i = 0; i < 3 && !d; i++) {
+      try { d = await api('stt', { token: S.token, id: S.cur.id, audio }, true); }
+      catch (e) {
+        if (e.code !== 'BUSY' || i === 2) throw e;
+        if (job !== V.job) return;
+        flashHeard('✍️ 차례를 기다리고 있어요… 잠깐만요.');
+        await new Promise(r => setTimeout(r, 1500 + Math.random() * 2500));
+      }
+      if (job !== V.job) return;
+    }
+    if (!d.text) { V.fails++; return voiceEnd('말소리를 알아듣지 못했어요. 휴대폰을 입 가까이 대고 다시 말해 보세요.'); }
+    V.fails = 0;
+    L.heard = (L.heard + ' ' + d.text).trim();
+    voiceEnd('');
+  } catch (e) {
+    if (job !== V.job) return;
+    V.fails++; voiceEnd('⚠️ ' + e.message);
+  }
+}
+
+// 긴 쉼을 0.3초로 줄입니다. (쉬는 곳에서 인식이 끝나는 것을 막고, Azure 사용 시간도 아낌)
+function squeezePauses(x, rate) {
+  const f = Math.round(rate * 0.02), n = Math.floor(x.length / f); if (n < 20) return x;
+  const e = new Float32Array(n);
+  for (let i = 0; i < n; i++) { let a = 0; for (let j = i * f; j < (i + 1) * f; j++) a += x[j] * x[j]; e[i] = Math.sqrt(a / f); }
+  const sorted = Array.from(e).sort((a, b) => a - b);
+  const loud = sorted[Math.floor(n * 0.95)], quiet = sorted[Math.floor(n * 0.1)];
+  const th = Math.min(Math.max(quiet * 2, loud * 0.06), loud * 0.25);
+  const keep = new Uint8Array(n), pad = 8; // 말 앞뒤 0.16초는 남김
+  for (let i = 0; i < n; i++) if (e[i] > th) for (let k = Math.max(0, i - pad); k <= Math.min(n - 1, i + pad); k++) keep[k] = 1;
+  const out = []; let total = 0;
+  for (let i = 0; i < n; i++) if (keep[i]) { out.push(x.subarray(i * f, (i + 1) * f)); total += f; }
+  if (total < rate * 0.3) return x;
+  const y = new Float32Array(total); let o = 0; out.forEach(c => { y.set(c, o); o += c.length; });
+  return y;
+}
+
 function setupDock() {
   $('dock').classList.remove('hidden');
-  const canTalk = !!SR;
+  const canTalk = !!SR || USE_REC;
+  V.fails = 0;
   $('micBtn').classList.toggle('hidden', !canTalk);
   $('heard').classList.toggle('hidden', !canTalk);
   $('heardBtns').querySelectorAll('#bSend,#bMore,#bRedo').forEach(b => b.classList.toggle('hidden', !canTalk));
@@ -700,11 +842,13 @@ function setupDock() {
 
 function micTap() {
   if (S.cur.busy || S.cur.done) return;
+  if (USE_REC) { if (V.state === 'idle') voiceStart(false); else voiceStop(); return; }
   if (L.on) { stopListening(false); return; }
   startListening(false);
 }
 
 function startListening(append) {
+  if (USE_REC) { voiceStart(append); return; }
   if (!SR || L.on || S.cur.busy || S.cur.done) return;
   stopTTS(); unlockTTS();
   if (!append) L.heard = '';
@@ -769,6 +913,7 @@ function keepHeard() {
 
 // ■를 눌렀을 때: 마지막 말까지 받아 적고 끕니다. now=true이면 바로 끕니다.
 function stopListening(now) {
+  if (USE_REC) { if (now) voiceCancel(); else voiceStop(); return; }
   if (!L.on) return;
   L.want = false;
   const rec = L.rec;
@@ -941,11 +1086,12 @@ async function recToggle(i) {
   if (R.on) { const was = R.idx; recStop(); if (was === i) return; }
   stopTTS();
   R.starting = true;
+  R.ctx = new (window.AudioContext || window.webkitAudioContext)(); // 누른 순간 만들어야 아이폰에서 소리가 들어옴
+  if (R.ctx.state !== 'running') R.ctx.resume().catch(() => {});
   try { R.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
-  catch (e) { R.starting = false; alert('마이크 사용을 허용해 주세요. (주소창 옆 🔒 → 마이크 허용)'); return; }
+  catch (e) { R.starting = false; R.ctx.close(); alert('마이크 사용을 허용해 주세요. (주소창 옆 🔒 → 마이크 허용)'); return; }
+  if (R.ctx.state !== 'running') await Promise.race([R.ctx.resume(), new Promise(r => setTimeout(r, 1000))]);
   R.starting = false;
-  R.ctx = new (window.AudioContext || window.webkitAudioContext)();
-  if (R.ctx.state === 'suspended') await R.ctx.resume();
   R.rate = R.ctx.sampleRate; R.chunks = []; R.idx = i;
   R.src = R.ctx.createMediaStreamSource(R.stream);
   R.proc = R.ctx.createScriptProcessor(4096, 1, 1);
@@ -970,6 +1116,7 @@ function recStop() {
   const all = new Float32Array(len); let o = 0; R.chunks.forEach(c => { all.set(c, o); o += c.length; });
   R.chunks = [];
   const i = R.idx; R.idx = -1;
+  if (len && !all.some(v => Math.abs(v) > 1e-5)) { renderPronRows(); renderRecBox(); alert('마이크에서 소리가 들어오지 않았어요. 한 번 더 녹음해 보고, 그래도 안 되면 화면을 새로 고침해 주세요.'); return; }
   if (len / R.rate < 0.8) { renderPronRows(); renderRecBox(); alert('녹음이 너무 짧아요. 문장을 끝까지 읽어 주세요.'); return; }
   if (P.recs[i] && P.recs[i].url) URL.revokeObjectURL(P.recs[i].url);
   const wav = encodeWAV(downsample(all, R.rate, 16000), 16000);
