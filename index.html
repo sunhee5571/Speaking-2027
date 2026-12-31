@@ -688,7 +688,7 @@ const IS_ANDROID = /Android/i.test(navigator.userAgent);
 // 직접 녹음한 소리를 서버(Azure)로 보내 글자로 바꿉니다. 음성 인식이 없는 브라우저도 같은 방식을 씁니다.
 const IS_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 const CAN_REC = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && (window.AudioContext || window.webkitAudioContext));
-const USE_REC = CAN_REC && (IS_IOS || !SR);
+let USE_REC = CAN_REC && (IS_IOS || !SR);
 const VOICE_MAX_SEC = 40;
 const V = { state: 'idle', job: 0, rec: null, timer: null, fails: 0 }; // state: idle → opening → on → text
 
@@ -852,7 +852,7 @@ function startListening(append) {
   if (!SR || L.on || S.cur.busy || S.cur.done) return;
   stopTTS(); unlockTTS();
   if (!append) L.heard = '';
-  L.interim = ''; L.note = ''; L.fails = 0; L.lastHeard = Date.now();
+  L.interim = ''; L.note = ''; L.fails = 0; L.lastHeard = Date.now(); L.got = false; L.since = Date.now();
   L.on = true; L.want = true;
   $('micBtn').classList.add('on'); $('micBtn').textContent = '■';
   clearInterval(L.timer);
@@ -883,6 +883,7 @@ function listenOnce() {
       else parts.push(t);
     }
     L.interim = parts.join(' ');
+    if (L.interim) L.got = true;
     got = true; L.lastHeard = Date.now(); L.fails = 0;
     renderHeard();
   };
@@ -917,19 +918,24 @@ function stopListening(now) {
   if (!L.on) return;
   L.want = false;
   const rec = L.rec;
-  if (!rec) { finishListening(); return; }
-  if (now) { L.rec = null; try { rec.abort(); } catch (e) {} finishListening(); return; }
+  if (!rec) { finishListening(now); return; }
+  if (now) { L.rec = null; try { rec.abort(); } catch (e) {} finishListening(true); return; }
   try { rec.stop(); } catch (e) {}
   setTimeout(() => { if (L.rec === rec) { L.rec = null; try { rec.abort(); } catch (e) {} finishListening(); } }, 2000);
 }
 
-function finishListening() {
+function finishListening(canceled) {
+  // 휴대폰 음성 인식이 한마디도 못 알아들으면, 이 기기는 녹음 → Azure 방식으로 바꿉니다
+  if (!canceled && !L.got && CAN_REC && !USE_REC && (L.note || Date.now() - L.since > 2500)) {
+    USE_REC = true;
+    L.note = '인식이 안 돼서 다른 방법으로 바꿨어요. 🎤를 다시 누르고 말해 보세요.';
+  }
   clearInterval(L.timer);
   keepHeard();
   L.on = false; L.want = false; L.rec = null;
   $('micBtn').classList.remove('on'); $('micBtn').textContent = '🎤';
   renderHeard();
-  if (L.note && !L.heard) flashHeard(L.note);
+  if (L.note && (!L.heard || USE_REC)) flashHeard((L.heard ? L.heard + ' — ' : '') + L.note);
   L.note = '';
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) stopListening(true); });
